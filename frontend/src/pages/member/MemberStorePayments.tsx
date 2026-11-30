@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Loader2, Receipt, CheckCircle, Clock, XCircle, CreditCard, Banknote, Eye, X, Download } from 'lucide-react';
 import api from '../../utils/api';
 import MemberStoreTabs from '../../components/Member/MemberStoreTabs';
@@ -197,6 +197,7 @@ const MemberStorePayments = () => {
             <table className="w-full text-left border-collapse min-w-[750px]">
               <thead>
                 <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                  <th className="p-4 text-xs font-black text-[#64748B] uppercase tracking-wider w-14 text-center">S.No</th>
                   <th className="p-4 text-xs font-black text-[#64748B] uppercase tracking-wider">Date</th>
                   <th className="p-4 text-xs font-black text-[#64748B] uppercase tracking-wider">Order ID</th>
                   <th className="p-4 text-xs font-black text-[#64748B] uppercase tracking-wider">Method</th>
@@ -206,8 +207,11 @@ const MemberStorePayments = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F8FAFC]">
-                {filtered.map((p) => (
+                {filtered.map((p, index) => (
                   <tr key={p._id} className="hover:bg-[#FFF7ED]/50 transition-colors">
+                    <td className="p-4 text-center font-bold text-xs text-[#64748B]">
+                      {index + 1}
+                    </td>
                     <td className="p-4">
                       <p className="font-bold text-[#111827] text-sm">{new Date(p.date).toLocaleDateString()}</p>
                       <p className="text-xs text-[#64748B]">{new Date(p.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>

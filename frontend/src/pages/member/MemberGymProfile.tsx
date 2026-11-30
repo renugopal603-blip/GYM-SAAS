@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import {
   Building2, MapPin, Phone, Mail, Globe, CheckCircle2, Calendar, Dumbbell,
   Wind, Star, Navigation, ExternalLink, Target, Zap, Activity, Crown,
-  Leaf, TrendingUp, Users, Cpu, RefreshCw
+  Leaf, TrendingUp, Users, Cpu
 } from 'lucide-react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
@@ -208,13 +208,6 @@ const MemberGymProfile = () => {
                     <ExternalLink size={11} className="ml-0.5" />
                   </a>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setIsSelectorOpen(true)}
-                  className="flex items-center gap-1.5 text-xs font-bold text-[#334155] bg-[#F8FAFC] hover:bg-[#FFF7ED] hover:text-[#EA580C] border border-[#E2E8F0] px-3.5 py-2 rounded-xl transition-all cursor-pointer shadow-2xs"
-                >
-                  <RefreshCw size={13} /> Change Gym
-                </button>
               </div>
             </div>
           </div>

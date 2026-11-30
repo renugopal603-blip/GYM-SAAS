@@ -217,7 +217,7 @@ export default function TrainerRewards() {
             }`}
           >
             <Users className="w-3.5 h-3.5" />
-            Assigned Clients ({perfData?.assignedClients?.length || stats.assignedCustomersCount || 0})
+            Assigned Clients ({stats.assignedCustomersCount || perfData?.assignedClientsCount || perfData?.assignedClients?.length || 0})
           </button>
           <button
             onClick={() => setActiveTab('rewards')}
@@ -278,10 +278,10 @@ export default function TrainerRewards() {
             </span>
           </div>
           <div className="mt-3 text-3xl font-bold" style={{ color: '#111827' }}>
-            {perfData?.completedSessionsCount ?? stats.completedSessionsCount}
+            {perfData?.completedSessionsCount ?? stats.completedSessionsCount ?? 0}
           </div>
           <p className="text-xs mt-1" style={{ color: '#64748B' }}>
-            {perfData ? `${perfData.inPersonSessionsCount} in-person • ${perfData.onlineSessionsCount} online` : 'Verified attendance sessions'}
+            {perfData ? `${perfData.inPersonSessionsCount || 0} in-person • ${perfData.onlineSessionsCount || 0} online` : 'Verified attendance sessions'}
           </p>
         </div>
 
@@ -293,10 +293,10 @@ export default function TrainerRewards() {
             </span>
           </div>
           <div className="mt-3 text-3xl font-bold" style={{ color: '#B45309' }}>
-            {perfData?.averageRating ?? stats.averageRating} ⭐
+            {perfData?.averageRating ?? stats.averageRating ?? 5.0} ⭐
           </div>
           <p className="text-xs mt-1" style={{ color: '#64748B' }}>
-            From {perfData?.totalRatingsCount ?? stats.ratingCount} client reviews
+            From {perfData?.totalRatingsCount ?? stats.ratingCount ?? 0} client reviews
           </p>
         </div>
 
@@ -308,7 +308,7 @@ export default function TrainerRewards() {
             </span>
           </div>
           <div className="mt-3 text-3xl font-bold" style={{ color: '#F97316' }}>
-            {perfData?.assignedClientsCount ?? stats.assignedCustomersCount}
+            {stats.assignedCustomersCount || perfData?.assignedClientsCount || perfData?.assignedClients?.length || 0}
           </div>
           <p className="text-xs mt-1" style={{ color: '#64748B' }}>Active gym client relationships</p>
         </div>

@@ -138,12 +138,6 @@ const MemberMyBookings = () => {
           <h1 className="text-3xl font-bold text-[#111827]">My Bookings &amp; Sessions</h1>
           <p className="text-[#64748B]">Manage your online training sessions, check in, view notes, and rate trainers.</p>
         </div>
-        <button 
-          onClick={() => navigate('/member/find-trainers')}
-          className="bg-[#C2410C] text-white font-bold px-4 py-2 rounded-xl font-bold flex items-center gap-2 hover:bg-[#9A3412] transition-colors shadow-sm"
-        >
-          <Plus size={18} /> Book New Session
-        </button>
       </div>
 
       <div className="flex gap-4 border-b border-[#E2E8F0] pb-px">
@@ -184,9 +178,15 @@ const MemberMyBookings = () => {
             )}
           </div>
         ) : (
-          filteredSessions.map((session) => (
+          filteredSessions.map((session, index) => (
             <div key={session._id} className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
-              <div className="flex items-center gap-5">
+              <div className="flex items-center gap-4 sm:gap-5">
+                {/* S.No Badge Button */}
+                <div className="w-12 h-16 bg-[#FFF7ED] border border-[#FFEDD5] rounded-xl flex flex-col items-center justify-center shrink-0 shadow-2xs">
+                  <span className="text-[10px] text-[#C2410C] uppercase font-black tracking-wider">S.NO</span>
+                  <span className="text-lg font-black text-[#EA580C]">{index + 1}</span>
+                </div>
+
                 <div className="w-16 h-16 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl flex flex-col items-center justify-center shrink-0">
                   <span className="text-xs text-[#64748B] uppercase font-bold">{new Date(session.date).toLocaleString('default', { month: 'short' })}</span>
                   <span className="text-xl font-bold text-[#EA580C]">{new Date(session.date).getDate()}</span>

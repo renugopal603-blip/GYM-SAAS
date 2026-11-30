@@ -246,13 +246,59 @@ export const getTrainerFees = async (req: AuthRequest, res: Response) => {
     const fees = await TrainerFee.find(feesQuery)
       .populate({
         path: 'trainerId',
-        select: 'name email phone profilePhoto specialization experience trainingMode fee paymentType status commissionType commissionValue createdAt'
+        select: 'name email phone profilePhoto specialization experience trainingMode fee paymentType status commissionType commissionValue userId createdAt'
       })
       .sort({ createdAt: -1 });
 
-    const sanitizedFees = fees.map(f => {
+    const sanitizedFees = (await Promise.all(fees.map(async (f: any) => {
       const feeObj: any = f.toObject ? f.toObject() : { ...f };
-      const trainer = feeObj.trainerId || {};
+      let trainer: any = feeObj.trainerId;
+
+      // If trainer population was null or missing name/email, attempt healing
+      if (!trainer || !trainer.name) {
+        const rawId = f.trainerId?._id || f.trainerId;
+        if (rawId) {
+          let foundTrainer = await Trainer.findById(rawId).lean();
+          if (!foundTrainer) {
+            foundTrainer = await Trainer.findOne({ userId: rawId }).lean();
+          }
+          if (foundTrainer) {
+            trainer = foundTrainer;
+          } else {
+            const User = (await import('../models/User')).default;
+            const foundUser: any = await User.findById(rawId).lean();
+            if (foundUser) {
+              trainer = {
+                _id: rawId,
+                name: foundUser.name,
+                email: foundUser.email,
+                phone: foundUser.phone,
+                profilePhoto: foundUser.profilePhoto
+              };
+            }
+          }
+        }
+      }
+
+      // If Trainer has userId but empty name/email, fetch from User
+      if (trainer && (!trainer.name || !trainer.email) && trainer.userId) {
+        const User = (await import('../models/User')).default;
+        const userDoc: any = await User.findById(trainer.userId).lean();
+        if (userDoc) {
+          trainer.name = trainer.name || userDoc.name;
+          trainer.email = trainer.email || userDoc.email;
+          trainer.phone = trainer.phone || userDoc.phone;
+          trainer.profilePhoto = trainer.profilePhoto || userDoc.profilePhoto;
+        }
+      }
+
+      // If trainer record is completely non-existent (orphaned fee for deleted trainer), omit from active fees
+      if (!trainer || (!trainer.name && !trainer.email)) {
+        return null;
+      }
+
+      feeObj.trainerId = trainer;
+
       const commType = feeObj.commissionType || trainer.commissionType || 'Percentage';
       const commVal = Number(
         feeObj.commissionValue !== undefined && feeObj.commissionValue !== null
@@ -273,7 +319,7 @@ export const getTrainerFees = async (req: AuthRequest, res: Response) => {
         commissionValue: commVal,
         netAmount
       };
-    });
+    }))).filter(Boolean);
 
     // Also get all trainers in gym with full details
     const trainersQuery: any = { ...branchFilter };
@@ -612,14 +658,14 @@ export const getMyEarnings = async (req: AuthRequest, res: Response) => {
 
     const withdrawals = await TrainerWithdrawal.find({ trainerId: trainer._id });
     const totalWithdrawn = withdrawals
-      .filter(w => w.status === 'Approved')
+      .filter(w => ['Approved', 'Completed', 'Successful'].includes(w.status))
       .reduce((sum, w) => sum + w.amount, 0);
       
     const pendingWithdrawalAmount = withdrawals
-      .filter(w => w.status === 'Pending')
+      .filter(w => ['Pending', 'Processing'].includes(w.status))
       .reduce((sum, w) => sum + w.amount, 0);
       
-    const availableBalance = totalEarnings - totalWithdrawn - pendingWithdrawalAmount;
+    const availableBalance = Math.max(0, totalEarnings - totalWithdrawn - pendingWithdrawalAmount);
 
     const currentFee = await TrainerFee.findOne({ trainerId: trainer._id, status: 'Active' });
     let sanitizedCurrentFee: any = null;
@@ -692,8 +738,8 @@ export const getMyWithdrawalHistory = async (req: AuthRequest, res: Response) =>
       return res.status(403).json({ success: false, message: 'Active trainer context required' });
     }
 
-    const withdrawals = await TrainerWithdrawal.find({ trainerId: ctx.trainer._id, gymId: ctx.gymId })
-      .sort({ requestedAt: -1 });
+    const withdrawals = await TrainerWithdrawal.find({ trainerId: ctx.trainer._id })
+      .sort({ requestedAt: -1, createdAt: -1 });
     
     res.status(200).json({ success: true, withdrawals });
   } catch (error) {
@@ -704,84 +750,157 @@ export const getMyWithdrawalHistory = async (req: AuthRequest, res: Response) =>
 
 export const requestWithdrawal = async (req: AuthRequest, res: Response) => {
   try {
-    const { id: userId } = req.user!;
-    const { amount, withdrawalMethod, bankDetails, upiDetails } = req.body;
+    const { resolveTrainerContext } = await import('../utils/trainerIsolation');
+    const ctx = await resolveTrainerContext(req.user);
+    if (!ctx) {
+      return res.status(403).json({ success: false, message: 'Active trainer context required' });
+    }
 
-    const trainer = await Trainer.findOne({ userId });
-    if (!trainer) {
+    const trainerDoc = await Trainer.findById(ctx.trainer._id);
+    if (!trainerDoc) {
       return res.status(404).json({ success: false, message: 'Trainer profile not found' });
     }
 
-    if (!amount || amount <= 0) {
-      return res.status(400).json({ success: false, message: 'Invalid amount' });
+    const { amount, withdrawalMethod, bankDetails, upiDetails } = req.body;
+    const numAmount = Number(amount);
+
+    if (isNaN(numAmount) || numAmount <= 0) {
+      return res.status(400).json({ success: false, message: 'Withdrawal amount must be greater than zero' });
     }
 
-    if (amount > trainer.availableBalance) {
-      return res.status(400).json({ success: false, message: 'Amount exceeds available balance' });
+    // Accurate server-side balance calculation (never trust client)
+    const payments = await TrainerPayment.find({ trainerId: trainerDoc._id, gymId: ctx.gymId, paymentStatus: 'Paid' });
+    const totalEarnings = payments.reduce((sum, p) => sum + p.amount, 0);
+
+    const withdrawals = await TrainerWithdrawal.find({ trainerId: trainerDoc._id });
+    const totalWithdrawn = withdrawals
+      .filter(w => ['Approved', 'Completed', 'Successful'].includes(w.status))
+      .reduce((sum, w) => sum + w.amount, 0);
+      
+    const pendingWithdrawalAmount = withdrawals
+      .filter(w => ['Pending', 'Processing'].includes(w.status))
+      .reduce((sum, w) => sum + w.amount, 0);
+      
+    const realAvailableBalance = Math.max(0, totalEarnings - totalWithdrawn - pendingWithdrawalAmount);
+
+    if (numAmount > realAvailableBalance) {
+      return res.status(400).json({ 
+        success: false, 
+        message: `Requested amount (₹${numAmount.toLocaleString('en-IN')}) exceeds your available balance of ₹${realAvailableBalance.toLocaleString('en-IN')}` 
+      });
     }
 
-    const existing = await TrainerWithdrawal.findOne({ trainerId: trainer._id, status: { $in: ['Pending', 'Processing'] } });
-    if (existing) {
-      return res.status(400).json({ success: false, message: 'You already have an active withdrawal request' });
+    // Duplicate submission prevention (debounce 10s window with same amount)
+    const recentDuplicate = await TrainerWithdrawal.findOne({
+      trainerId: trainerDoc._id,
+      amount: numAmount,
+      requestedAt: { $gte: new Date(Date.now() - 10000) }
+    });
+    if (recentDuplicate) {
+      return res.status(429).json({ 
+        success: false, 
+        message: 'A duplicate withdrawal request was detected. Please wait a moment before trying again.' 
+      });
     }
 
-    if (!withdrawalMethod) {
-      return res.status(400).json({ success: false, message: 'Withdrawal method is required' });
+    if (!withdrawalMethod || !['Bank Transfer', 'UPI'].includes(withdrawalMethod)) {
+      return res.status(400).json({ success: false, message: 'Please select a valid withdrawal method (UPI or Bank Transfer)' });
     }
+
+    let sanitizedBankDetails: any = undefined;
+    let sanitizedUpiDetails: any = undefined;
 
     if (withdrawalMethod === 'Bank Transfer') {
       if (!bankDetails) {
         return res.status(400).json({ success: false, message: 'Bank details are required for Bank Transfer' });
       }
-      if (bankDetails.bankName && !isValidBankName(bankDetails.bankName)) {
-        return res.status(400).json({ success: false, message: 'Bank Name must contain only uppercase letters and spaces' });
+      const accNum = String(bankDetails.accountNumber || '').trim();
+      const ifsc = String(bankDetails.ifscCode || '').trim().toUpperCase();
+      const holder = String(bankDetails.accountHolder || bankDetails.accountHolderName || trainerDoc.name || '').trim();
+      const bankName = String(bankDetails.bankName || '').trim();
+
+      if (!holder) {
+        return res.status(400).json({ success: false, message: 'Account holder name is required' });
       }
-      if (bankDetails.accountNumber && !isValidAccountNumber(bankDetails.accountNumber)) {
+      if (!bankName) {
+        return res.status(400).json({ success: false, message: 'Bank name is required' });
+      }
+      if (!isValidBankName(bankName)) {
+        return res.status(400).json({ success: false, message: 'Bank Name must contain only uppercase letters and spaces (e.g. HDFC BANK, SBI)' });
+      }
+      if (!accNum || !isValidAccountNumber(accNum)) {
         return res.status(400).json({ success: false, message: 'Bank account number must be between 10 and 19 digits' });
       }
-      if (bankDetails.ifscCode && !isValidIfscCode(bankDetails.ifscCode)) {
-        return res.status(400).json({ success: false, message: 'IFSC code must be 11 characters matching standard RBI format' });
+      if (!ifsc || !isValidIfscCode(ifsc)) {
+        return res.status(400).json({ success: false, message: 'IFSC code must be 11 characters matching standard RBI format (e.g. HDFC0001234)' });
       }
-      bankDetails.bankName = sanitizeBankName(bankDetails.bankName);
-      bankDetails.accountNumber = sanitizeAccountNumber(bankDetails.accountNumber);
-      bankDetails.ifscCode = sanitizeIfscCode(bankDetails.ifscCode);
+
+      sanitizedBankDetails = {
+        accountHolder: holder,
+        bankName: sanitizeBankName(bankName),
+        accountNumber: sanitizeAccountNumber(accNum),
+        ifscCode: sanitizeIfscCode(ifsc)
+      };
     } else if (withdrawalMethod === 'UPI') {
-      if (!upiDetails?.upiId || !isValidUpiId(upiDetails.upiId)) {
-        return res.status(400).json({ success: false, message: 'Please enter a valid UPI ID (e.g. name@bank)' });
+      const upiId = String(upiDetails?.upiId || '').trim();
+      if (!upiId || !isValidUpiId(upiId)) {
+        return res.status(400).json({ success: false, message: 'Please enter a valid UPI ID (e.g. name@okhdfcbank)' });
       }
+      sanitizedUpiDetails = {
+        upiId,
+        upiName: String(upiDetails?.upiName || trainerDoc.name || '').trim()
+      };
     }
 
+    // Generate unique transaction ID
+    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    const transactionId = `TXN-WTH-${Date.now().toString(36).toUpperCase()}-${randomSuffix}`;
+
     const withdrawal = new TrainerWithdrawal({
-      gymId: trainer.gymId,
-      branchId: trainer.branchId,
-      trainerId: trainer._id,
-      amount,
+      gymId: trainerDoc.gymId || ctx.gymId,
+      branchId: trainerDoc.branchId,
+      trainerId: trainerDoc._id,
+      amount: numAmount,
       withdrawalMethod,
-      bankDetails: withdrawalMethod === 'Bank Transfer' ? bankDetails : undefined,
-      upiDetails: withdrawalMethod === 'UPI' ? upiDetails : undefined
+      bankDetails: sanitizedBankDetails,
+      upiDetails: sanitizedUpiDetails,
+      transactionId,
+      status: 'Processing',
+      requestedAt: new Date()
     });
 
     await withdrawal.save();
 
-    trainer.availableBalance -= Number(amount);
-    trainer.pendingWithdrawal += Number(amount);
-    await trainer.save();
+    // Atomic balance update on trainer document
+    const newRemainingBalance = Math.max(0, realAvailableBalance - numAmount);
+    trainerDoc.availableBalance = newRemainingBalance;
+    trainerDoc.pendingWithdrawal = (trainerDoc.pendingWithdrawal || 0) + numAmount;
+    await trainerDoc.save();
 
     // Create Notification for Trainer
-    await Notification.create({
-      recipientId: trainer.userId,
-      recipientRole: 'TRAINER',
-      gymId: trainer.gymId,
-      title: 'Withdrawal Submitted',
-      message: `Your withdrawal request for ${amount} has been submitted successfully.`,
-      type: 'success',
-      relatedRecordId: withdrawal._id
-    });
+    try {
+      await Notification.create({
+        recipientId: trainerDoc.userId,
+        recipientRole: 'TRAINER',
+        gymId: trainerDoc.gymId || ctx.gymId,
+        title: 'Withdrawal Initiated',
+        message: `Your withdrawal request of ₹${numAmount.toLocaleString('en-IN')} has been submitted and is processing. Transaction ID: ${transactionId}`,
+        type: 'success',
+        relatedRecordId: withdrawal._id
+      });
+    } catch {
+      // Non-fatal notification error
+    }
 
-    res.status(201).json({ success: true, message: 'Withdrawal requested successfully', withdrawal });
-  } catch (error) {
+    return res.status(201).json({
+      success: true,
+      message: `Withdrawal request of ₹${numAmount.toLocaleString('en-IN')} submitted successfully. Processing payout.`,
+      withdrawal,
+      availableBalance: newRemainingBalance
+    });
+  } catch (error: any) {
     console.error('Error in requestWithdrawal:', error);
-    res.status(500).json({ success: false, message: 'Server error' });
+    return res.status(500).json({ success: false, message: error.message || 'Server error' });
   }
 };
 

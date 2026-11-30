@@ -180,3 +180,94 @@ export const deleteGymExerciseVideo = async (req: AuthRequest, res: Response): P
     res.status(500).json({ success: false, message: 'Server error', error: error.message });
   }
 };
+
+// Helper to parse ISO 8601 duration e.g. PT3M45S or PT1H2M10S
+const parseISO8601Duration = (iso: string): number => {
+  const match = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!match) return 0;
+  const hours = parseInt(match[1] || '0', 10);
+  const minutes = parseInt(match[2] || '0', 10);
+  const seconds = parseInt(match[3] || '0', 10);
+  return hours * 3600 + minutes * 60 + seconds;
+};
+
+// GET /api/gym-exercise-videos/video-duration?url=...
+export const getVideoDuration = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { url, videoId: rawVideoId } = req.query;
+    const inputUrl = (url as string) || '';
+    const videoId = (rawVideoId as string) || extractYouTubeId(inputUrl);
+
+    if (videoId) {
+      try {
+        const https = await import('https');
+        const ytUrl = `https://www.youtube.com/watch?v=${videoId}`;
+
+        const fetchHtml = () => new Promise<string>((resolve, reject) => {
+          const request = https.get(ytUrl, {
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+              'Accept-Language': 'en-US,en;q=0.9'
+            }
+          }, (resp) => {
+            let data = '';
+            resp.on('data', chunk => data += chunk);
+            resp.on('end', () => resolve(data));
+          });
+          request.on('error', reject);
+          request.setTimeout(5000, () => {
+            request.destroy();
+            reject(new Error('Timeout'));
+          });
+        });
+
+        const html = await fetchHtml();
+        let totalSeconds = 0;
+
+        // 1. Try approxDurationMs in ytInitialPlayerResponse
+        const msMatch = html.match(/approxDurationMs["\s]*:[\s"]*(\d+)/);
+        if (msMatch && msMatch[1]) {
+          totalSeconds = Math.round(parseInt(msMatch[1], 10) / 1000);
+        }
+
+        // 2. Try itemprop="duration" content="PT3M45S"
+        if (!totalSeconds) {
+          const isoMatch = html.match(/itemprop=["']duration["']\s+content=["']([^"']+)["']/i) ||
+                           html.match(/content=["']([^"']+)["']\s+itemprop=["']duration["']/i);
+          if (isoMatch && isoMatch[1]) {
+            totalSeconds = parseISO8601Duration(isoMatch[1]);
+          }
+        }
+
+        // 3. Try <meta property="og:video:duration" content="225">
+        if (!totalSeconds) {
+          const ogMatch = html.match(/property=["']og:video:duration["']\s+content=["'](\d+)["']/i);
+          if (ogMatch && ogMatch[1]) {
+            totalSeconds = parseInt(ogMatch[1], 10);
+          }
+        }
+
+        if (totalSeconds > 0) {
+          const hrs = Math.floor(totalSeconds / 3600);
+          const mins = Math.floor((totalSeconds % 3600) / 60);
+          const secs = totalSeconds % 60;
+          const pad = (n: number) => n.toString().padStart(2, '0');
+          const formatted = hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${mins}:${pad(secs)}`;
+
+          res.status(200).json({
+            success: true,
+            durationSeconds: totalSeconds,
+            formatted
+          });
+          return;
+        }
+      } catch (err: any) {
+        console.warn('Backend YouTube duration fetch error:', err.message);
+      }
+    }
+
+    res.status(200).json({ success: false, message: 'Could not auto-detect duration' });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: 'Error checking duration', error: error.message });
+  }
+};

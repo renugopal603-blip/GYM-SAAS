@@ -5,7 +5,7 @@ import {
   Loader2, Sparkles, Clock, Flame, User, ArrowRight,
   ShieldCheck, Activity, Award, Utensils, Building2,
   Bell, Star, HelpCircle, Settings,
-  CreditCard, CalendarCheck, RefreshCw, Users, CheckCircle2
+  CreditCard, CalendarCheck, Users, CheckCircle2
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../../utils/api';
@@ -104,14 +104,16 @@ const MemberDashboard = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setIsGymSelectorOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold text-xs shadow-sm transition-colors cursor-pointer"
-          >
-            {selectedGym ? <RefreshCw size={14} /> : <Building2 size={14} />}
-            <span>{selectedGym ? 'Change Gym' : 'Find a Gym / Choose a Gym'}</span>
-          </button>
+          {!selectedGym && (
+            <button
+              type="button"
+              onClick={() => setIsGymSelectorOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold text-xs shadow-sm transition-colors cursor-pointer"
+            >
+              <Building2 size={14} />
+              <span>Find a Gym / Choose a Gym</span>
+            </button>
+          )}
           <Link
             to="/member/ai-assistant"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFF7ED] hover:bg-[#FFEDD5] text-[#C2410C] border border-[#FFEDD5] font-bold text-xs transition-colors"

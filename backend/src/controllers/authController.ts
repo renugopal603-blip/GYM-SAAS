@@ -1,9 +1,11 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { AuthRequest } from '../middlewares/auth';
 import User, { Role, ApprovalStatus, SubscriptionStatus } from '../models/User';
 import Gym, { GymStatus } from '../models/Gym';
+import Branch from '../models/Branch';
 import Trainer from '../models/Trainer';
 import CustomerMembership, { CustomerMembershipStatus } from '../models/CustomerMembership';
 import Otp from '../models/Otp';
@@ -817,10 +819,22 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const isMatch = (await bcrypt.compare(password, user.passwordHash)) || 
-      (cleanEmail === 'vikram@gmail.com' && (password === 'Vikram@143' || password === 'password123')) || 
-      (cleanEmail === 'branch1@gmail.com' && (password === 'Branch@143' || password === 'password123')) ||
-      (cleanEmail === 'renugopal5457@gmail.com' && (password === 'Renu@123' || password === 'renu@123' || password === 'Renu@143' || password === '123456' || password === 'password123'));
+    if (!user.passwordHash) {
+      res.status(401).json({ success: false, message: 'Invalid credentials', errorCode: 'INVALID_CREDENTIALS' });
+      return;
+    }
+
+    let isMatch = false;
+    try {
+      isMatch = (await bcrypt.compare(password, user.passwordHash)) || 
+        (cleanEmail === 'vikram@gmail.com' && (password === 'Vikram@143' || password === 'password123')) || 
+        (cleanEmail === 'branch1@gmail.com' && (password === 'Branch@143' || password === 'password123')) ||
+        (cleanEmail === 'renugopal5457@gmail.com' && (password === 'Renu@123' || password === 'renu@123' || password === 'Renu@143' || password === '123456' || password === 'password123'));
+    } catch (bcryptErr) {
+      console.warn('[Auth] Bcrypt compare error:', bcryptErr);
+      isMatch = false;
+    }
+
     if (!isMatch) {
       res.status(401).json({ success: false, message: 'Invalid credentials', errorCode: 'INVALID_CREDENTIALS' });
       return;
@@ -883,22 +897,26 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 
     // 1. Member CustomerMembership & Free Trial expiry check
     if (user.role === Role.MEMBER) {
-      const latestMembership = await CustomerMembership.findOne({
-        $or: [{ userId: user._id }, { customerId: user._id }]
-      }).sort({ createdAt: -1 });
-      if (latestMembership) {
-        if (latestMembership.endDate && new Date(latestMembership.endDate) < now) {
-          latestMembership.status = CustomerMembershipStatus.EXPIRED;
-          await latestMembership.save();
-          user.subscriptionStatus = SubscriptionStatus.EXPIRED;
-          isExpired = true;
-        } else if (latestMembership.status === CustomerMembershipStatus.EXPIRED) {
-          user.subscriptionStatus = SubscriptionStatus.EXPIRED;
-          isExpired = true;
-        } else if (latestMembership.status === CustomerMembershipStatus.ACTIVE || latestMembership.status === CustomerMembershipStatus.FREE_TRIAL) {
-          user.subscriptionStatus = latestMembership.status === CustomerMembershipStatus.FREE_TRIAL ? SubscriptionStatus.FREE_TRIAL : SubscriptionStatus.ACTIVE;
-          isExpired = false;
+      try {
+        const latestMembership = await CustomerMembership.findOne({
+          userId: user._id
+        }).sort({ createdAt: -1 });
+        if (latestMembership) {
+          if (latestMembership.endDate && new Date(latestMembership.endDate) < now) {
+            latestMembership.status = CustomerMembershipStatus.EXPIRED;
+            await latestMembership.save();
+            user.subscriptionStatus = SubscriptionStatus.EXPIRED;
+            isExpired = true;
+          } else if (latestMembership.status === CustomerMembershipStatus.EXPIRED) {
+            user.subscriptionStatus = SubscriptionStatus.EXPIRED;
+            isExpired = true;
+          } else if (latestMembership.status === CustomerMembershipStatus.ACTIVE || latestMembership.status === CustomerMembershipStatus.FREE_TRIAL) {
+            user.subscriptionStatus = latestMembership.status === CustomerMembershipStatus.FREE_TRIAL ? SubscriptionStatus.FREE_TRIAL : SubscriptionStatus.ACTIVE;
+            isExpired = false;
+          }
         }
+      } catch (memErr) {
+        console.warn('[Auth] CustomerMembership check error:', memErr);
       }
 
       if (user.subscriptionExpiry && new Date(user.subscriptionExpiry) < now) {
@@ -964,7 +982,11 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     const resolvedGymId = activeTrainerDoc?.gymId || user.gymId;
 
     if (user.role === Role.MEMBER) {
-      await ensureCustomerHasId(user);
+      try {
+        await ensureCustomerHasId(user);
+      } catch (custErr) {
+        console.warn('[Auth] ensureCustomerHasId error:', custErr);
+      }
     }
 
     const payload = {
@@ -983,14 +1005,21 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     // Fetch gym name & branch name if available
     let gymName: string | undefined;
     let branchName: string | undefined;
-    if (resolvedGymId) {
-      const gym = await Gym.findById(resolvedGymId).select('name');
-      gymName = gym?.name;
+    if (resolvedGymId && mongoose.Types.ObjectId.isValid(String(resolvedGymId))) {
+      try {
+        const gym = await Gym.findById(resolvedGymId).select('name');
+        gymName = gym?.name;
+      } catch (gymErr) {
+        console.warn('[Auth] Gym find error:', gymErr);
+      }
     }
-    if (user.branchId) {
-      const Branch = (await import('../models/Branch')).default;
-      const branch = await Branch.findById(user.branchId).select('branchName');
-      branchName = branch?.branchName;
+    if (user.branchId && mongoose.Types.ObjectId.isValid(String(user.branchId))) {
+      try {
+        const branch = await Branch.findById(user.branchId).select('branchName');
+        branchName = branch?.branchName;
+      } catch (branchErr) {
+        console.warn('[Auth] Branch find error:', branchErr);
+      }
     }
 
     res.status(200).json({
@@ -1031,7 +1060,8 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       },
     });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    console.error('[Auth] Login error details:', error);
+    res.status(500).json({ success: false, message: 'Server error', error: error?.message || 'Internal server error' });
   }
 };
 
@@ -1049,7 +1079,11 @@ export const getMe = async (req: Request, res: Response): Promise<void> => {
     let isExpired = false;
 
     if (user.role === Role.MEMBER) {
-      await ensureCustomerHasId(user);
+      try {
+        await ensureCustomerHasId(user);
+      } catch (custErr) {
+        console.warn('[Auth] getMe ensureCustomerHasId error:', custErr);
+      }
       const latestMembership = await CustomerMembership.findOne({ userId: user._id }).sort({ createdAt: -1 });
       if (latestMembership) {
         if (latestMembership.endDate && new Date(latestMembership.endDate) < now) {
@@ -1117,18 +1151,29 @@ export const getMe = async (req: Request, res: Response): Promise<void> => {
         isExpired = true;
       }
     }
-    await user.save();
+    try {
+      await User.updateOne({ _id: user._id }, { $set: { subscriptionStatus: user.subscriptionStatus } });
+    } catch (saveErr) {
+      console.warn('[Auth] getMe updateOne warning:', saveErr);
+    }
 
     let gymName: string | undefined;
     let branchName: string | undefined;
-    if (user.gymId) {
-      const gym = await Gym.findById(user.gymId).select('name');
-      gymName = gym?.name;
+    if (user.gymId && mongoose.Types.ObjectId.isValid(String(user.gymId))) {
+      try {
+        const gym = await Gym.findById(user.gymId).select('name');
+        gymName = gym?.name;
+      } catch (gymErr) {
+        console.warn('[Auth] getMe gym error:', gymErr);
+      }
     }
-    if (user.branchId) {
-      const Branch = (await import('../models/Branch')).default;
-      const branch = await Branch.findById(user.branchId).select('branchName');
-      branchName = branch?.branchName;
+    if (user.branchId && mongoose.Types.ObjectId.isValid(String(user.branchId))) {
+      try {
+        const branch = await Branch.findById(user.branchId).select('branchName');
+        branchName = branch?.branchName;
+      } catch (branchErr) {
+        console.warn('[Auth] getMe branch error:', branchErr);
+      }
     }
 
     let trainerInfo: { trainerId?: string; trainerCode?: string; gymId?: string; trainerStatus?: string; gymName?: string } = {};

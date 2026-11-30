@@ -1373,12 +1373,6 @@ const MemberTrainerPlan: React.FC = () => {
                     </p>
                   </div>
                 </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-xs font-bold text-[#EA580C] bg-[#FFFFFF]/80 px-3.5 py-2 rounded-xl border border-[#E2E8F0] shadow-2xs">
-                    Ready for Workout
-                  </span>
-                </div>
               </div>
 
               {/* Search & Category Filter */}

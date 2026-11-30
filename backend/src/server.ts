@@ -52,6 +52,7 @@ const app = express();
 
 // Middleware
 const allowedOrigins = [
+  'https://gym-saas-drab.vercel.app',
   'https://gym-saas-vmjm-theta.vercel.app',
   'https://gym-saas-jade.vercel.app',
   'http://localhost:5173',
@@ -112,6 +113,19 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 const uploadsDir = path.join(__dirname, '../uploads');
 fs.mkdirSync(uploadsDir, { recursive: true });
 app.use('/uploads', express.static(uploadsDir));
+
+// Fallback rewrite: route legacy or prefix-less requests to /api (e.g. /auth/login -> /api/auth/login)
+app.use((req, _res, next) => {
+  if (
+    !req.url.startsWith('/api') &&
+    !req.url.startsWith('/health') &&
+    !req.url.startsWith('/uploads') &&
+    req.url !== '/'
+  ) {
+    req.url = `/api${req.url}`;
+  }
+  next();
+});
 
 // Routes
 app.use('/api/auth', authRoutes);

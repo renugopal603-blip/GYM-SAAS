@@ -64,6 +64,7 @@ const TrainerSchedule = () => {
   const [search, setSearch] = useState('');
   const [filterMode, setFilterMode] = useState('All');
   const [filterDate, setFilterDate] = useState('All');
+  const [kpiFilter, setKpiFilter] = useState<'today' | 'upcoming' | 'pending' | 'completed' | null>(null);
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
   const [detailModal, setDetailModal] = useState<SE | null>(null);
@@ -119,6 +120,16 @@ const TrainerSchedule = () => {
   const completedCount = useMemo(() => sessions.filter(s => s.status === 'Completed').length, [sessions]);
 
   const filtered = useMemo(() => sessions.filter(s => {
+    if (kpiFilter === 'today') {
+      if (!isToday(s.date) || s.status === 'Cancelled' || s.status === 'Rejected') return false;
+    } else if (kpiFilter === 'upcoming') {
+      if (isPast(s.date) || isToday(s.date) || s.status === 'Completed' || s.status === 'Cancelled' || s.status === 'Rejected') return false;
+    } else if (kpiFilter === 'pending') {
+      if (s.status !== 'Pending') return false;
+    } else if (kpiFilter === 'completed') {
+      if (s.status !== 'Completed') return false;
+    }
+
     if (search) {
       const q = search.toLowerCase();
       if (!s.client.toLowerCase().includes(q) && !s.type.toLowerCase().includes(q) && !(s.bookingId || '').toLowerCase().includes(q)) return false;
@@ -140,7 +151,7 @@ const TrainerSchedule = () => {
       if (dt < new Date(customFrom) || dt > new Date(customTo)) return false;
     }
     return true;
-  }), [sessions, search, filterMode, filterDate, customFrom, customTo]);
+  }), [sessions, kpiFilter, search, filterMode, filterDate, customFrom, customTo]);
 
   const handleAddCustomBlock = (e: React.FormEvent) => {
     e.preventDefault();
@@ -161,11 +172,18 @@ const TrainerSchedule = () => {
     setAddForm({ type: '1-on-1 Personal Training', client: '', date: '', startTime: '09:00', endTime: '10:00', mode: 'Online', notes: '' });
   };
 
-  const summaryCards = [
-    { label: "Today's Sessions", value: todayCount, icon: CalendarIcon, color: 'text-[#EA580C] bg-[#F8FAFC] border-[#E2E8F0]' },
-    { label: 'Upcoming', value: upcomingCount, icon: ChevronRight, color: 'text-[#EA580C] bg-[#F8FAFC] border-[#E2E8F0]' },
-    { label: 'Pending Requests', value: pendingCount, icon: AlertTriangle, color: 'text-amber-600 bg-amber-50 border-amber-200' },
-    { label: 'Completed', value: completedCount, icon: CheckCircle2, color: 'text-[#111827] bg-[#F8FAFC] border-[#E2E8F0]' },
+  const summaryCards: {
+    id: 'today' | 'upcoming' | 'pending' | 'completed';
+    label: string;
+    value: number;
+    icon: any;
+    color: string;
+    activeBorder: string;
+  }[] = [
+    { id: 'today', label: "Today's Sessions", value: todayCount, icon: CalendarIcon, color: 'text-[#EA580C] bg-[#F8FAFC] border-[#E2E8F0]', activeBorder: 'border-[#EA580C] ring-2 ring-[#EA580C]/25 bg-[#FFF7ED]' },
+    { id: 'upcoming', label: 'Upcoming', value: upcomingCount, icon: ChevronRight, color: 'text-[#EA580C] bg-[#F8FAFC] border-[#E2E8F0]', activeBorder: 'border-[#EA580C] ring-2 ring-[#EA580C]/25 bg-[#FFF7ED]' },
+    { id: 'pending', label: 'Pending Requests', value: pendingCount, icon: AlertTriangle, color: 'text-amber-600 bg-amber-50 border-amber-200', activeBorder: 'border-amber-500 ring-2 ring-amber-500/25 bg-amber-50' },
+    { id: 'completed', label: 'Completed', value: completedCount, icon: CheckCircle2, color: 'text-[#111827] bg-[#F8FAFC] border-[#E2E8F0]', activeBorder: 'border-slate-800 ring-2 ring-slate-800/25 bg-slate-50' },
   ];
 
   return (
@@ -180,7 +198,7 @@ const TrainerSchedule = () => {
         </div>
         <div className="flex items-center gap-2.5">
           <button onClick={() => setAddModal(true)}
-            className="px-5 py-2.5 bg-[#C2410C] text-white font-bold rounded-full font-bold flex items-center gap-2 hover:bg-[#9A3412] transition-colors shadow-sm text-sm">
+            className="px-5 py-2.5 bg-[#C2410C] text-white font-bold rounded-full font-bold flex items-center gap-2 hover:bg-[#9A3412] transition-colors shadow-sm text-sm cursor-pointer">
             <Plus size={16} /> Schedule Online Session
           </button>
         </div>
@@ -188,18 +206,60 @@ const TrainerSchedule = () => {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {summaryCards.map(card => (
-          <div key={card.label} className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl p-4 flex items-center gap-3">
-            <div className={'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ' + card.color}>
-              <card.icon size={18} />
+        {summaryCards.map(card => {
+          const isActive = kpiFilter === card.id;
+          return (
+            <div
+              key={card.label}
+              onClick={() => setKpiFilter(prev => prev === card.id ? null : card.id)}
+              className={`border rounded-2xl p-4 flex items-center justify-between gap-3 cursor-pointer transition-all duration-200 hover:shadow-md select-none ${
+                isActive
+                  ? `${card.activeBorder} shadow-sm`
+                  : 'bg-[#FFFFFF] border-[#E2E8F0] hover:border-[#EA580C]/50'
+              }`}
+              title={`Click to ${isActive ? 'clear filter' : `filter by ${card.label}`}`}
+            >
+              <div className="flex items-center gap-3">
+                <div className={'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ' + card.color}>
+                  <card.icon size={18} />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-[#111827] leading-none">{card.value}</p>
+                  <p className="text-xs text-[#64748B] font-medium mt-0.5">{card.label}</p>
+                </div>
+              </div>
+              {isActive && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#C2410C] text-white">
+                  Active
+                </span>
+              )}
             </div>
-            <div>
-              <p className="text-2xl font-bold text-[#111827] leading-none">{card.value}</p>
-              <p className="text-xs text-[#64748B] font-medium mt-0.5">{card.label}</p>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
+
+      {/* Active Filter Indicator */}
+      {kpiFilter && (
+        <div className="flex items-center justify-between bg-[#FFF7ED] border border-[#FDBA74] rounded-2xl px-4 py-3 text-xs shadow-xs">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#EA580C] animate-pulse" />
+            <span className="text-[#111827] font-semibold">
+              Filtered by:{' '}
+              <span className="text-[#EA580C] font-bold">
+                {summaryCards.find(c => c.id === kpiFilter)?.label}
+              </span>{' '}
+              ({filtered.length} session{filtered.length !== 1 ? 's' : ''})
+            </span>
+          </div>
+          <button
+            onClick={() => setKpiFilter(null)}
+            className="flex items-center gap-1.5 px-3 py-1 bg-[#FFFFFF] hover:bg-[#FFEDD5] text-[#EA580C] font-bold rounded-xl border border-[#FDBA74] transition-all cursor-pointer shadow-2xs"
+          >
+            <X size={13} />
+            Reset Filter
+          </button>
+        </div>
+      )}
 
       {/* Search & Filter Bar */}
       <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl p-4 space-y-3 shadow-sm">
@@ -252,13 +312,29 @@ const TrainerSchedule = () => {
             <CalendarIcon size={32} className="text-[#64748B]" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-[#111827]">No scheduled sessions found</h3>
-            <p className="text-[#64748B] text-sm mt-1">No sessions match your search or date filter.</p>
+            <h3 className="text-xl font-bold text-[#111827]">
+              {kpiFilter ? `No ${summaryCards.find(c => c.id === kpiFilter)?.label.toLowerCase()} found` : 'No scheduled sessions found'}
+            </h3>
+            <p className="text-[#64748B] text-sm mt-1">
+              {kpiFilter
+                ? `No sessions currently match the "${summaryCards.find(c => c.id === kpiFilter)?.label}" filter.`
+                : 'No sessions match your search or date filter.'}
+            </p>
           </div>
-          <button onClick={() => setAddModal(true)}
-            className="px-5 py-2.5 bg-[#C2410C] text-white font-bold rounded-xl font-bold text-sm hover:bg-[#9A3412] flex items-center gap-2">
-            <Plus size={15} /> Add Schedule
-          </button>
+          <div className="flex items-center gap-2">
+            {kpiFilter && (
+              <button
+                onClick={() => setKpiFilter(null)}
+                className="px-4 py-2 bg-[#F8FAFC] text-[#111827] border border-[#E2E8F0] hover:bg-[#FFF7ED] hover:border-[#FDBA74] font-bold rounded-xl text-sm transition-all cursor-pointer"
+              >
+                Reset Filter
+              </button>
+            )}
+            <button onClick={() => setAddModal(true)}
+              className="px-5 py-2.5 bg-[#C2410C] text-white font-bold rounded-xl font-bold text-sm hover:bg-[#9A3412] flex items-center gap-2 cursor-pointer">
+              <Plus size={15} /> Add Schedule
+            </button>
+          </div>
         </div>
       ) : (
         <div className="space-y-3">

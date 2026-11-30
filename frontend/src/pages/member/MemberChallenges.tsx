@@ -734,6 +734,7 @@ export default function MemberChallenges() {
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-[#F8FAFC] text-[#64748B] border-b border-[#E2E8F0] text-[11px] uppercase">
                     <tr>
+                      <th className="py-2.5 px-3 w-14">S.No</th>
                       <th className="py-2.5 px-3">Date</th>
                       <th className="py-2.5 px-3">Check-in / Check-out</th>
                       <th className="py-2.5 px-3">Session Mode</th>
@@ -744,6 +745,9 @@ export default function MemberChallenges() {
                   <tbody className="divide-y divide-[#E2E8F0] text-[#334155]">
                     {myPerformance.attendance.attendanceLogs.map((log: any, idx: number) => (
                       <tr key={log._id || idx} className="hover:bg-[#FFF7ED]/60 transition">
+                        <td className="py-2.5 px-3 font-semibold text-[#64748B]">
+                          {idx + 1}
+                        </td>
                         <td className="py-2.5 px-3 font-semibold text-[#111827]">
                           {log.date ? new Date(log.date).toLocaleDateString() : 'Visit'}
                         </td>

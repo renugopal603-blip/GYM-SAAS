@@ -74,12 +74,6 @@ const MemberBookings = () => {
           <h1 className="text-3xl font-bold text-[#111827]">My Bookings</h1>
           <p className="text-[#64748B]">Manage your upcoming and past training sessions.</p>
         </div>
-        <button 
-          onClick={() => navigate('/member/find-trainers')}
-          className="bg-[#C2410C] text-white font-bold px-4 py-2 rounded-xl font-bold flex items-center gap-2 hover:bg-[#9A3412] transition-colors"
-        >
-          <Plus size={18} /> Book New Session
-        </button>
       </div>
 
       <div className="flex gap-4 border-b border-[#E2E8F0] pb-px">

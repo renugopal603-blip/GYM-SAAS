@@ -606,27 +606,6 @@ const TrainerAIFeedback = () => {
                 </div>
               )}
 
-              {/* Workout Schedule */}
-              {detail.workoutRecommendation?.weeklySchedule?.length > 0 && (
-                <div>
-                  <p className="text-xs font-bold text-[#64748B] uppercase tracking-wider mb-3 flex items-center gap-1.5"><Dumbbell size={13} className="text-[#EA580C]" /> Weekly Workout Schedule</p>
-                  <div className="space-y-2">
-                    {detail.workoutRecommendation.weeklySchedule.map((day: any, i: number) => (
-                      <div key={i} className={`flex items-start justify-between p-3 rounded-xl border ${day.isRest ? 'bg-[#F8FAFC] border-[#E2E8F0]' : 'bg-[#FFFFFF] border-[#E2E8F0]'}`}>
-                        <div>
-                          <p className="font-bold text-[#111827] text-sm">{day.day}</p>
-                          {!day.isRest && day.focus && <p className="text-xs text-[#111827] font-medium font-semibold mt-0.5">{day.focus}</p>}
-                          {day.isRest && <p className="text-xs text-[#64748B] mt-0.5">Rest &amp; Recovery</p>}
-                        </div>
-                        {!day.isRest && day.exercises?.length > 0 && (
-                          <span className="text-xs text-[#64748B] bg-[#F8FAFC] px-2 py-0.5 rounded-full font-semibold">{day.exercises.length} exercises</span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               {/* Diet Plan */}
               {detail.dietRecommendation?.mealPlan?.length > 0 && (
                 <div>

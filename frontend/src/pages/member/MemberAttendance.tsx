@@ -415,7 +415,7 @@ const MemberAttendance = () => {
           </div>
         ) : (
           <div className="divide-y divide-[#E2E8F0]">
-            {displayedSessions.map((session) => {
+            {displayedSessions.map((session, index) => {
               const status = session.attendanceStatus || (session.status === 'Completed' ? 'Present' : session.status);
               const checkedIn = Boolean(session.checkInTime);
               const checkedOut = Boolean(session.checkOutTime);
@@ -428,6 +428,12 @@ const MemberAttendance = () => {
                   className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FFF7ED] transition"
                 >
                   <div className="flex items-center gap-3">
+                    {/* S.No Badge Button */}
+                    <div className="w-10 h-10 bg-[#FFF7ED] border border-[#FFEDD5] rounded-xl flex flex-col items-center justify-center shrink-0 shadow-2xs">
+                      <span className="text-[9px] text-[#C2410C] font-black leading-none">S.NO</span>
+                      <span className="text-sm font-black text-[#EA580C] leading-none mt-0.5">{index + 1}</span>
+                    </div>
+
                     <div className="w-10 h-10 rounded-full bg-[#FFF7ED] text-[#EA580C] flex items-center justify-center font-bold text-sm shrink-0">
                       {session.mode === 'Online' ? <Video size={18} /> : <Dumbbell size={18} />}
                     </div>

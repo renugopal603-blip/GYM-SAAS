@@ -131,7 +131,7 @@ const TrainerReviewsRatings = () => {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 pb-12">
+    <div className="w-full space-y-6 pb-12">
 
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -151,27 +151,31 @@ const TrainerReviewsRatings = () => {
       {summary && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {/* Overall Rating */}
-          <div className="bg-gradient-to-br from-[#FFFFFF] to-[#EA580C] rounded-2xl p-6 text-white shadow-xl relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-40 h-40 bg-[#FFFFFF]/5 rounded-full -mr-10 -mt-10" />
-            <Award size={22} className="text-yellow-300 mb-3" />
-            <div className={`text-5xl font-black mb-1 ${summary.avgRating >= 4 ? 'text-yellow-300' : 'text-white'}`}>
-              {summary.avgRating > 0 ? summary.avgRating.toFixed(1) : '—'}
+          <div className="bg-gradient-to-br from-[#EA580C] to-[#C2410C] rounded-2xl p-6 text-white shadow-md relative overflow-hidden flex flex-col justify-between">
+            <div className="absolute top-0 right-0 w-40 h-40 bg-white/10 rounded-full -mr-10 -mt-10" />
+            <div>
+              <Award size={22} className="text-yellow-300 mb-3" />
+              <div className="text-5xl font-black mb-1 text-white">
+                {summary.avgRating > 0 ? summary.avgRating.toFixed(1) : '—'}
+              </div>
+              <StarDisplay rating={Math.round(summary.avgRating)} size={18} />
             </div>
-            <StarDisplay rating={Math.round(summary.avgRating)} size={18} />
-            <p className="text-[#E2E8F0] text-sm mt-2">Average Rating</p>
+            <p className="text-orange-100 text-sm mt-3">Average Rating</p>
           </div>
 
           {/* Total Reviews */}
-          <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl p-6 shadow-sm">
-            <MessageSquare size={22} className="text-[#EA580C] mb-3" />
-            <div className="text-4xl font-black text-[#111827] mb-1">{summary.totalReviews}</div>
-            <p className="text-[#64748B] text-sm font-medium">Total Reviews</p>
-            <p className="text-xs text-[#64748B] mt-1">From completed sessions</p>
+          <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+            <div>
+              <MessageSquare size={22} className="text-[#EA580C] mb-3" />
+              <div className="text-4xl font-black text-[#111827] mb-1">{summary.totalReviews}</div>
+              <p className="text-[#64748B] text-sm font-medium">Total Reviews</p>
+            </div>
+            <p className="text-xs text-[#64748B] mt-3">From completed sessions</p>
           </div>
 
           {/* Star Breakdown */}
-          <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl p-6 shadow-sm">
-            <div className="flex items-center gap-2 mb-4">
+          <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+            <div className="flex items-center gap-2 mb-3">
               <TrendingUp size={18} className="text-[#EA580C]" />
               <span className="text-sm font-bold text-[#111827]">Rating Breakdown</span>
             </div>

@@ -2,15 +2,20 @@ import axios from 'axios';
 import type { AxiosResponse } from 'axios';
 
 export const getBaseUrl = () => {
-  if (import.meta.env.VITE_API_URL) {
-    return import.meta.env.VITE_API_URL;
+  const envUrl = import.meta.env.VITE_API_URL;
+  if (envUrl && typeof envUrl === 'string') {
+    let clean = envUrl.trim().replace(/\/+$/, '');
+    if (!clean.endsWith('/api')) {
+      clean = `${clean}/api`;
+    }
+    return clean;
   }
   if (typeof window !== 'undefined') {
     const host = window.location.hostname;
     if (host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.') || host.startsWith('10.') || host.startsWith('172.')) {
       return `http://${host}:5600/api`;
     }
-    return 'https://gym-saas-vu70.onrender.com/api';
+    return 'https://gym-saas-lb9s.onrender.com/api';
   }
   return 'http://localhost:5600/api';
 };
@@ -116,7 +121,7 @@ const invalidateByUrl = (url: string) => {
       }
     }
     keysToRemove.forEach((k) => sessionStorage.removeItem(k));
-  } catch {}
+  } catch { }
 };
 
 // Handle 401 and deactivated account 403 globally
@@ -203,7 +208,7 @@ api.get = function <T = any, R = AxiosResponse<T>, D = any>(
           setSessionCache(cacheKey, entry);
           return freshRes;
         })
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => {
           inFlightRequests.delete(cacheKey);
         });
@@ -243,7 +248,7 @@ api.get = function <T = any, R = AxiosResponse<T>, D = any>(
 
 // Expose cache utilities
 (api as any).prefetch = (url: string, config?: any) => {
-  api.get(url, config).catch(() => {});
+  api.get(url, config).catch(() => { });
 };
 
 (api as any).invalidateCache = (pattern: string) => {
@@ -261,7 +266,7 @@ api.get = function <T = any, R = AxiosResponse<T>, D = any>(
       if (k && k.startsWith('@gym_cache_')) keysToRemove.push(k);
     }
     keysToRemove.forEach((k) => sessionStorage.removeItem(k));
-  } catch {}
+  } catch { }
 };
 
 export default api;

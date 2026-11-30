@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Plus, Loader2, Trash2, Store, Search, Eye, X, 
   QrCode, Smartphone, Copy, Check, Banknote, Building2, 
@@ -16,7 +16,7 @@ const GymStoreOfflineSales = () => {
   const [lines, setLines] = useState<any[]>([{ productId: '', variantId: '', quantity: 1 }]);
   const [customerId, setCustomerId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Cash');
-  const [discount, setDiscount] = useState('0');
+  const [discount, setDiscount] = useState('');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [sales, setSales] = useState<any[]>([]);
@@ -131,6 +131,12 @@ const GymStoreOfflineSales = () => {
   const disc = Math.min(Math.max(0, Number(discount) || 0), subtotal);
   const total = Math.max(0, subtotal - disc);
 
+  useEffect(() => {
+    if (subtotal > 0 && Number(discount) > subtotal) {
+      setDiscount(String(subtotal));
+    }
+  }, [subtotal]);
+
   const updateLine = (idx: number, patch: any) => {
     setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
   };
@@ -167,6 +173,17 @@ const GymStoreOfflineSales = () => {
         alert('Quantity must be a positive whole number (1 or above).');
         return;
       }
+    }
+
+    // Validate discount
+    const numDisc = Number(discount) || 0;
+    if (numDisc < 0) {
+      alert('Discount must be ₹0 or greater.');
+      return;
+    }
+    if (numDisc > subtotal) {
+      alert(`Discount (₹${numDisc}) cannot exceed subtotal (₹${subtotal}).`);
+      return;
     }
 
     // Validate cash received
@@ -207,7 +224,7 @@ const GymStoreOfflineSales = () => {
       alert(`Offline sale recorded successfully with ${paymentMethod}!`);
       setLines([{ productId: '', variantId: '', quantity: 1 }]);
       setCustomerId('');
-      setDiscount('0');
+      setDiscount('');
       setNote('');
       setTransactionId('');
       setCashReceived('');
@@ -756,20 +773,41 @@ const GymStoreOfflineSales = () => {
               {/* Discount and Note */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[#E2E8F0]">
                 <div>
-                  <label className="text-xs font-bold text-[#64748B] uppercase mb-1 block">Discount (₹)</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-bold text-[#64748B] uppercase block">Discount (₹)</label>
+                    {subtotal > 0 && (
+                      <span className="text-[11px] font-medium text-[#94A3B8]">Max: ₹{subtotal.toLocaleString('en-IN')}</span>
+                    )}
+                  </div>
                   <input
                     type="number"
                     min={0}
+                    max={subtotal > 0 ? subtotal : undefined}
                     value={discount}
+                    placeholder="0"
                     onKeyDown={(e) => {
-                      if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                      if (e.key === '-' || e.key === '+' || e.key === 'e' || e.key === 'E') e.preventDefault();
                     }}
                     onChange={(e) => {
-                      const v = e.target.value;
-                      if (v === '' || Number(v) >= 0) setDiscount(v);
+                      const v = e.target.value.replace(/[^0-9]/g, '');
+                      // Enforce maximum 7 digits (up to ₹99,99,999)
+                      if (v.length > 7) return;
+                      if (v === '') {
+                        setDiscount('');
+                        return;
+                      }
+                      const num = Number(v);
+                      if (subtotal > 0 && num > subtotal) {
+                        setDiscount(String(subtotal));
+                      } else {
+                        setDiscount(v);
+                      }
                     }}
                     className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-sm text-[#111827] focus:border-[#FDBA74] outline-none"
                   />
+                  {subtotal > 0 && Number(discount) > subtotal && (
+                    <p className="text-[11px] text-red-500 mt-1 font-medium">Discount cannot exceed subtotal (₹{subtotal.toLocaleString('en-IN')})</p>
+                  )}
                 </div>
                 <div>
                   <label className="text-xs font-bold text-[#64748B] uppercase mb-1 block">Note</label>
@@ -780,42 +818,42 @@ const GymStoreOfflineSales = () => {
           </div>
 
           {/* Right Summary Column */}
-          <div className="w-full lg:w-[340px]">
-             <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-6 flex flex-col sticky top-24 shadow-sm">
+          <div className="w-full lg:w-[340px] shrink-0">
+             <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-6 flex flex-col sticky top-24 shadow-sm overflow-hidden">
                 <div className="flex items-center justify-between mb-6">
                   <Store className="text-[#EA580C]/30" size={32} />
                   <span className="text-[10px] font-bold tracking-wider text-[#64748B] uppercase bg-[#E2E8F0] px-2.5 py-1 rounded-md">Summary</span>
                 </div>
                 
-                <div className="space-y-3 mb-6 border-b border-[#E2E8F0] pb-6">
-                  <div className="flex justify-between text-sm text-[#64748B] font-medium">
-                     <span>Subtotal</span>
-                     <span>₹{total + Number(discount || 0)}</span>
+                <div className="space-y-3 mb-6 border-b border-[#E2E8F0] pb-6 overflow-hidden">
+                  <div className="flex justify-between items-center gap-2 text-sm text-[#64748B] font-medium">
+                     <span className="shrink-0">Subtotal</span>
+                     <span className="font-semibold text-[#111827] truncate text-right">₹{subtotal.toLocaleString('en-IN')}</span>
                   </div>
-                  {Number(discount || 0) > 0 && (
-                    <div className="flex justify-between text-sm text-[#EA580C] font-medium">
-                       <span>Discount</span>
-                       <span>- ₹{discount}</span>
+                  {disc > 0 && (
+                    <div className="flex justify-between items-center gap-2 text-sm text-[#EA580C] font-medium">
+                       <span className="shrink-0">Discount</span>
+                       <span className="font-semibold truncate text-right">- ₹{disc.toLocaleString('en-IN')}</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-xs text-[#64748B]">
-                     <span>Payment Mode</span>
-                     <span className="font-bold text-[#111827]">{paymentMethod}</span>
+                  <div className="flex justify-between items-center gap-2 text-xs text-[#64748B]">
+                     <span className="shrink-0">Payment Mode</span>
+                     <span className="font-bold text-[#111827] truncate text-right">{paymentMethod}</span>
                   </div>
                   {isUpiMethod && upiId && (
-                    <div className="flex justify-between text-[11px] text-[#64748B]">
-                       <span>Recipient UPI</span>
+                    <div className="flex justify-between items-center gap-2 text-[11px] text-[#64748B]">
+                       <span className="shrink-0">Recipient UPI</span>
                        <span className="font-mono text-[#EA580C] font-semibold truncate max-w-[150px]">{upiId}</span>
                     </div>
                   )}
                 </div>
                 
-                <div className="mb-8">
+                <div className="mb-8 overflow-hidden">
                   <p className="text-xs font-bold text-[#64748B] uppercase mb-1">Total Amount</p>
-                  <p className="text-4xl font-black text-[#EA580C]">₹{total}</p>
+                  <p className="text-4xl font-black text-[#EA580C] truncate break-all">₹{total.toLocaleString('en-IN')}</p>
                 </div>
 
-                <button onClick={save} disabled={saving} className="w-full py-4 bg-gradient-to-r from-[#EA580C] to-[#C2410C] text-[#FFFFFF] font-bold font-bold rounded-xl shadow-lg shadow-orange-500/15 hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
+                <button onClick={save} disabled={saving} className="w-full py-4 bg-gradient-to-r from-[#EA580C] to-[#C2410C] text-[#FFFFFF] font-bold rounded-xl shadow-lg shadow-orange-500/15 hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
                   {saving ? <Loader2 className="animate-spin" size={18} /> : <Plus size={18} />}
                   Record Sale
                 </button>

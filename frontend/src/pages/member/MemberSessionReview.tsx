@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Star, Send, CheckCircle2, AlertCircle, Calendar, Clock, RefreshCw, 
   ChevronRight, Building2, Dumbbell, MapPin, ShieldCheck 
@@ -391,18 +391,22 @@ const MemberSessionReview = () => {
               <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl p-7 shadow-sm space-y-6">
 
                 {/* Trainer Info */}
-                <div className="flex items-center gap-4 p-4 bg-gradient-to-r from-[#FFFFFF] to-[#EA580C] rounded-xl text-white">
-                  <div className="w-12 h-12 rounded-full bg-[#FFFFFF]/10 border border-white/20 flex items-center justify-center font-bold text-lg">
+                <div className="flex items-center gap-4 p-5 bg-gradient-to-r from-[#EA580C] via-[#F97316] to-[#C2410C] rounded-2xl text-white shadow-md">
+                  <div className="w-12 h-12 rounded-full bg-white text-[#EA580C] shadow-sm border border-white/40 flex items-center justify-center font-black text-xl shrink-0">
                     {selectedSession.trainerId?.name?.[0] || 'T'}
                   </div>
-                  <div className="flex-1">
-                    <p className="font-bold text-base">{selectedSession.trainerId?.name || 'Your Trainer'}</p>
-                    <p className="text-xs text-[#E2E8F0]">{selectedSession.trainerId?.specialization || 'Fitness Trainer'}</p>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-extrabold text-base text-white tracking-tight truncate">
+                      {selectedSession.trainerId?.name || 'Your Trainer'}
+                    </p>
+                    <p className="text-xs text-orange-100 font-semibold mt-0.5 truncate">
+                      {selectedSession.trainerId?.specialization || 'Fitness Trainer'}
+                    </p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-xs text-[#E2E8F0]">{selectedSession.date}</p>
-                    <p className="text-xs text-[#E2E8F0]">{selectedSession.startTime} – {selectedSession.endTime}</p>
-                    <span className="mt-1 inline-block px-2 py-0.5 bg-[#FFFFFF]/10 rounded-full text-[10px] font-semibold">
+                  <div className="text-right shrink-0">
+                    <p className="text-xs text-white font-bold">{selectedSession.date}</p>
+                    <p className="text-xs text-orange-100 font-medium mt-0.5">{selectedSession.startTime} – {selectedSession.endTime}</p>
+                    <span className="mt-1.5 inline-block px-2.5 py-0.5 bg-white/20 border border-white/30 text-white rounded-full text-[11px] font-bold shadow-2xs">
                       {selectedSession.mode}
                     </span>
                   </div>

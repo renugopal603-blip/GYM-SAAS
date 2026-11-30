@@ -65,5 +65,6 @@ router.get('/my-history', trainerAuth, getMyPaymentHistory);
 router.get('/my-pending', trainerAuth, getMyPendingPayments);
 router.get('/my-withdrawals', trainerAuth, getMyWithdrawalHistory);
 router.post('/withdraw', trainerAuth, requestWithdrawal);
+router.post('/request-withdrawal', trainerAuth, requestWithdrawal);
 
 export default router;

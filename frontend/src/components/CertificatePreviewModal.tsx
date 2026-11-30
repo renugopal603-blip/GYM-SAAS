@@ -1,6 +1,5 @@
-import { useState } from 'react';
-import { Award, Download, Loader2, ShieldCheck, X } from 'lucide-react';
-import { type CertificateData, generateAwardCertificatePDF } from '../utils/certificateGenerator';
+import { Award, ShieldCheck, X } from 'lucide-react';
+import { type CertificateData } from '../utils/certificateGenerator';
 
 interface CertificatePreviewModalProps {
   certificate: CertificateData | null;
@@ -8,18 +7,7 @@ interface CertificatePreviewModalProps {
 }
 
 const CertificatePreviewModal = ({ certificate, onClose }: CertificatePreviewModalProps) => {
-  const [downloading, setDownloading] = useState(false);
-
   if (!certificate) return null;
-
-  const handleDownload = async () => {
-    try {
-      setDownloading(true);
-      await generateAwardCertificatePDF(certificate);
-    } finally {
-      setDownloading(false);
-    }
-  };
 
   return (
     <div
@@ -40,14 +28,6 @@ const CertificatePreviewModal = ({ certificate, onClose }: CertificatePreviewMod
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              onClick={handleDownload}
-              disabled={downloading}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#C2410C] hover:bg-[#9A3412] transition flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-60"
-            >
-              {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-              {downloading ? 'Generating PDF...' : 'Download PDF'}
-            </button>
             <button
               onClick={onClose}
               className="p-2 rounded-xl text-[#64748B] hover:text-[#111827] hover:bg-[#E2E8F0]/50 transition cursor-pointer"

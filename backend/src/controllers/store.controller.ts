@@ -1741,7 +1741,12 @@ export const recordOfflineSale = async (req: AuthRequest, res: Response): Promis
       });
     }
     const subtotal = saleItems.reduce((s: number, it: any) => s + it.total, 0);
-    const disc = Math.min(Number(discount) || 0, subtotal);
+    const numDisc = Number(discount) || 0;
+    if (numDisc < 0 || numDisc > subtotal) {
+      res.status(400).json({ success: false, message: `Discount cannot be negative or exceed the subtotal amount (₹${subtotal})` });
+      return;
+    }
+    const disc = Math.min(numDisc, subtotal);
     const total = subtotal - disc;
 
     const sale = await StoreOfflineSale.create({

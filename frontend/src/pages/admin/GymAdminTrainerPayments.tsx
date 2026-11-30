@@ -76,7 +76,10 @@ const GymAdminTrainerPayments = () => {
     try {
       const branchParam = user?.branchId ? `?branchId=${user.branchId}` : '';
       const res = await api.get(`/trainer-payments/fees${branchParam}`);
-      setFees(res.data.fees?.filter((f: any) => f.status === 'Active') || []);
+      const validActiveFees = (res.data.fees || []).filter(
+        (f: any) => f.status === 'Active' && f.trainerId && (f.trainerId.name || f.trainerId.email)
+      );
+      setFees(validActiveFees);
     } catch {
       showToast('Failed to load trainer fees', 'error');
     } finally {
@@ -288,6 +291,8 @@ const GymAdminTrainerPayments = () => {
                 </tr>
               ) : (
                 filteredFees.map(fee => {
+                  const trainerDisplayName = fee.trainerId?.name || (fee.trainerId?.email ? fee.trainerId.email.split('@')[0] : 'Trainer');
+                  const initialLetter = trainerDisplayName.charAt(0).toUpperCase() || 'T';
                   return (
                     <tr key={fee._id} className="hover:bg-[#FFF7ED] transition-colors">
                       <td className="p-4">
@@ -296,12 +301,12 @@ const GymAdminTrainerPayments = () => {
                             <img src={fee.trainerId.profilePhoto} alt="Trainer" className="w-10 h-10 rounded-full object-cover border" />
                           ) : (
                             <div className="w-10 h-10 rounded-full bg-[#FFF7ED] text-[#EA580C] flex items-center justify-center font-bold text-sm">
-                              {fee.trainerId?.name?.charAt(0) || 'T'}
+                              {initialLetter}
                             </div>
                           )}
                           <div>
-                            <p className="font-bold text-[#111827]">{fee.trainerId?.name}</p>
-                            <p className="text-xs text-[#64748B]">{fee.trainerId?.email}</p>
+                            <p className="font-bold text-[#111827]">{trainerDisplayName}</p>
+                            <p className="text-xs text-[#64748B]">{fee.trainerId?.email || '—'}</p>
                           </div>
                         </div>
                       </td>

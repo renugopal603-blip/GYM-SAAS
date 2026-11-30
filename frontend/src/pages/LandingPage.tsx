@@ -30,11 +30,8 @@ const BUILDER_IMAGES = [
   { src: builderImg9, alt: 'Athlete Physique 9' },
   { src: builderImg10, alt: 'Athlete Physique 10' },
 ];
-import { useAuth } from '../contexts/AuthContext';
-import { getDashboardRoute } from '../utils/routeHelpers';
 
 const LandingPage = () => {
-  const { user } = useAuth();
   const [isAnnual, setIsAnnual] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [activeVideo, setActiveVideo] = useState<{ url: string; title: string } | null>(null);
@@ -187,16 +184,6 @@ const LandingPage = () => {
     return () => clearInterval(interval);
   }, [isFeaturesOpen, activeFeatureTab, featureSlideIndex]);
 
-  const [isScrolled, setIsScrolled] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 150);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
   const scrollToTop = (e: React.MouseEvent) => {
     e.preventDefault();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -213,72 +200,6 @@ const LandingPage = () => {
 
   return (
     <div className="min-h-screen bg-[#FFFFFF] text-[#1F2937] selection:bg-[#C2410C] selection:text-[#FFFFFF] font-bold">
-      {/* Sticky Navigation Bar (Appears smoothly when scrolled past hero section) */}
-      <nav
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-[#E2E8F0] bg-[#FFFFFF]/95 backdrop-blur-md shadow-sm ${
-          isScrolled ? 'translate-y-0 opacity-100 pointer-events-auto' : '-translate-y-full opacity-0 pointer-events-none'
-        }`}
-      >
-        <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
-          {/* Left Brand */}
-          <button onClick={scrollToTop} className="flex items-center space-x-2.5 group cursor-pointer shrink-0 select-none">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-[#EA580C] to-[#C2410C] rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/15">
-              <Activity className="text-[#FFFFFF]" size={20} strokeWidth={2.5} />
-            </div>
-            <span className="text-xl sm:text-2xl font-black tracking-tight text-[#111827] group-hover:text-[#EA580C] transition-colors">
-              Gymora
-            </span>
-          </button>
-
-          {/* Quick Links */}
-          <div className="hidden md:flex items-center gap-6 text-sm font-bold text-[#4B5563]">
-            <Link to="/portal/gym-owner" className="flex items-center gap-1.5 hover:text-[#EA580C] transition-colors">
-              <Building2 size={16} className="text-[#EA580C]" />
-              <span>Gym Owners</span>
-            </Link>
-            <Link to="/trainers" className="flex items-center gap-1.5 hover:text-[#EA580C] transition-colors">
-              <Users size={16} className="text-[#EA580C]" />
-              <span>Trainers</span>
-            </Link>
-            <Link to="/portal/customer" className="flex items-center gap-1.5 hover:text-[#EA580C] transition-colors">
-              <User size={16} className="text-[#EA580C]" />
-              <span>Customers</span>
-            </Link>
-          </div>
-
-          {/* Right Action Controls */}
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-            {user ? (
-              <Link
-                to={getDashboardRoute(user)}
-                className="px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#EA580C] hover:bg-[#C2410C] transition-all shadow-md flex items-center gap-1.5 shrink-0 whitespace-nowrap active:scale-95"
-              >
-                <Activity size={15} className="text-white shrink-0" />
-                <span>Dashboard</span>
-              </Link>
-            ) : (
-              <Link
-                to="/login"
-                id="nav-login"
-                className="px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#111827] bg-white hover:bg-orange-50 border border-[#E5E7EB] transition-all shadow-sm flex items-center gap-1.5 shrink-0 whitespace-nowrap active:scale-95"
-              >
-                <User size={15} className="text-[#EA580C] shrink-0" />
-                <span>Log In</span>
-              </Link>
-            )}
-
-            <Link
-              to="/gyms"
-              state={{ openEnquiry: true }}
-              className="px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#EA580C] hover:bg-[#C2410C] transition-all shadow-md shadow-orange-500/20 flex items-center gap-1.5 shrink-0 whitespace-nowrap active:scale-95"
-            >
-              <span>Enquire Now</span>
-              <ArrowRight size={15} className="text-white shrink-0" />
-            </Link>
-          </div>
-        </div>
-      </nav>
-
       {/* Exact Reference Hero Section — Single, unified design with female athlete, male athlete, glass cards, and action buttons */}
       <main>
         <section className="relative w-full bg-[#FFFFFF] overflow-hidden">

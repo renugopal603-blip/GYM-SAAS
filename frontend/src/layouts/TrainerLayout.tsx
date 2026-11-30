@@ -93,10 +93,10 @@ const TrainerLayout = () => {
     '/trainer/members': ['/trainers/my-clients'],
     '/trainer/schedule': ['/trainer-sessions/trainer'],
     '/trainer/workout-plans': ['/workout-plans/trainer'],
-    '/trainer/diet-plans': ['/diet-progress'],
+    '/trainer/diet-plans': ['/diet-progress/trainer/clients-overview'],
     '/trainer/equipments': ['/equipment'],
-    '/trainer/earnings': ['/trainer-payments/my'],
-    '/trainer/my-fee': ['/trainer-payments/fee'],
+    '/trainer/earnings': ['/trainer-payments/my-earnings'],
+    '/trainer/my-fee': ['/trainer-payments/my-fee'],
     '/trainer/notifications': ['/notifications'],
   };
 
@@ -289,9 +289,9 @@ const TrainerLayout = () => {
       <div className="p-3 border-t border-[#E2E8F0]">
         <button
           onClick={logout}
-          className="flex items-center justify-center space-x-2 px-3 py-2.5 w-full text-[#B91C1C] hover:bg-red-50 hover:text-[#B91C1C] rounded-xl transition-colors font-semibold text-sm cursor-pointer border border-transparent hover:border-red-200"
+          className="flex items-center justify-center space-x-2 px-3 py-2.5 w-full text-center text-[#FFFFFF] bg-[#DC2626] hover:bg-[#B91C1C] active:bg-[#991B1B] rounded-xl transition-all font-bold text-sm cursor-pointer shadow-sm hover:shadow"
         >
-          <LogOut size={16} />
+          <LogOut size={16} className="text-[#FFFFFF]" />
           <span>Logout</span>
         </button>
       </div>

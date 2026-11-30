@@ -5,6 +5,7 @@ import {
   ExternalLink, Layers, Flame, Info, Loader2
 } from 'lucide-react';
 import api from '../../utils/api';
+import { autoDetectVideoDuration } from '../../utils/videoDurationDetector';
 
 export interface ExerciseVideo {
   id: string;
@@ -387,7 +388,9 @@ export const GymExerciseVideos = () => {
   const [formLanguage, setFormLanguage] = useState<'Tamil' | 'English'>('Tamil');
   const [formCategory, setFormCategory] = useState<'Chest' | 'Back' | 'Legs' | 'Shoulders' | 'Biceps & Triceps' | 'Core & Cardio'>('Chest');
   const [formLevel, setFormLevel] = useState<'Beginner' | 'Intermediate' | 'Advanced'>('Beginner');
-  const [formDuration, setFormDuration] = useState('8:00');
+  const [formDuration, setFormDuration] = useState('');
+  const [isDetectingDuration, setIsDetectingDuration] = useState(false);
+  const [durationAutoDetected, setDurationAutoDetected] = useState(false);
   const [formVideoLink, setFormVideoLink] = useState('');
   const [formThumbnail, setFormThumbnail] = useState('');
   const [formTargetMuscle, setFormTargetMuscle] = useState('');
@@ -419,6 +422,38 @@ export const GymExerciseVideos = () => {
     return matchLang && matchCat && matchSearch;
   });
 
+  // Auto-detect duration when video link changes
+  useEffect(() => {
+    if (!formVideoLink.trim()) {
+      setIsDetectingDuration(false);
+      setDurationAutoDetected(false);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      const trimmed = formVideoLink.trim();
+      const ytId = extractYouTubeId(trimmed);
+      if (ytId && !formThumbnail) {
+        setFormThumbnail(`https://img.youtube.com/vi/${ytId}/hqdefault.jpg`);
+      }
+
+      setIsDetectingDuration(true);
+      try {
+        const detected = await autoDetectVideoDuration(trimmed);
+        if (detected && detected.formatted) {
+          setFormDuration(detected.formatted);
+          setDurationAutoDetected(true);
+        }
+      } catch (err) {
+        console.warn('Could not auto-detect video duration:', err);
+      } finally {
+        setIsDetectingDuration(false);
+      }
+    }, 450);
+
+    return () => clearTimeout(timer);
+  }, [formVideoLink, formThumbnail]);
+
   const handleAddTip = () => {
     if (newTipInput.trim()) {
       setFormTips(prev => [...prev, newTipInput.trim()]);
@@ -437,6 +472,8 @@ export const GymExerciseVideos = () => {
     setFormCategory(selectedCategory !== 'All' ? (selectedCategory as any) : 'Chest');
     setFormLevel('Beginner');
     setFormDuration('8:30');
+    setIsDetectingDuration(false);
+    setDurationAutoDetected(false);
     setFormVideoLink('');
     setFormThumbnail('');
     setFormTargetMuscle('');
@@ -1038,20 +1075,37 @@ export const GymExerciseVideos = () => {
               {/* Row 3: Duration & Video Link */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#111827] mb-1">
-                    Duration <span className="text-[#EA580C]">*</span>
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-[#111827]">
+                      Duration <span className="text-[#EA580C]">*</span>
+                    </label>
+                    {isDetectingDuration && (
+                      <span className="text-[10px] text-[#EA580C] font-semibold flex items-center gap-1">
+                        <Loader2 size={10} className="animate-spin" />
+                        Detecting...
+                      </span>
+                    )}
+                    {durationAutoDetected && !isDetectingDuration && (
+                      <span className="text-[10px] text-green-600 font-bold flex items-center gap-0.5" title="Auto-extracted from video link">
+                        <Check size={11} /> Auto-detected
+                      </span>
+                    )}
+                  </div>
                   <div className="relative">
                     <Clock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
                     <input
                       type="text"
                       required
-                      placeholder="e.g. 8:30"
+                      placeholder="e.g. 3:45 (or auto-detected from link)"
                       value={formDuration}
-                      onChange={(e) => setFormDuration(e.target.value)}
+                      onChange={(e) => {
+                        setFormDuration(e.target.value);
+                        setDurationAutoDetected(false);
+                      }}
                       className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl pl-9 pr-3 py-2.5 text-xs text-[#111827] outline-none focus:border-[#FDBA74]"
                     />
                   </div>
+                  <p className="text-[11px] text-[#64748B] mt-1">Auto-detected from link or enter manually.</p>
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-bold text-[#111827] mb-1">

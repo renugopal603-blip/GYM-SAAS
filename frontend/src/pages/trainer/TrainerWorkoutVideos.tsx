@@ -1,9 +1,10 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Video, Plus, Search, Play, CheckCircle2,
   X, ExternalLink, Loader2
 } from 'lucide-react';
 import api from '../../utils/api';
+import { autoDetectVideoDuration } from '../../utils/videoDurationDetector';
 
 interface WorkoutVideoItem {
   _id: string;
@@ -51,6 +52,20 @@ const TrainerWorkoutVideos = () => {
     instructions: '',
     trainerNotes: ''
   });
+
+  // Auto-detect duration when video URL changes
+  useEffect(() => {
+    if (!formData.videoUrl?.trim()) return;
+    const timer = setTimeout(async () => {
+      try {
+        const detected = await autoDetectVideoDuration(formData.videoUrl.trim());
+        if (detected?.formatted) {
+          setFormData(prev => ({ ...prev, duration: detected.formatted }));
+        }
+      } catch {}
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [formData.videoUrl]);
 
   const fetchVideos = async () => {
     try {

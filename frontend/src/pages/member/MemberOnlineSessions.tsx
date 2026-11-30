@@ -125,13 +125,6 @@ const MemberOnlineSessions = () => {
             <p className="text-sm text-[#64748B]">Join, check-in and manage your online training sessions</p>
           </div>
         </div>
-        <button
-          onClick={() => navigate('/member/find-trainers')}
-          className="flex items-center space-x-2 px-4 py-2 bg-[#C2410C] text-white font-bold rounded-xl font-semibold text-sm hover:bg-[#9A3412] transition-colors shadow"
-        >
-          <span>Book Session</span>
-          <ChevronRight size={16} />
-        </button>
       </div>
 
       {/* Live Session Banner */}
@@ -175,7 +168,7 @@ const MemberOnlineSessions = () => {
         </div>
       ) : (
         <div className="space-y-4">
-          {allSessions.map(session => {
+          {allSessions.map((session, index) => {
             const sc = statusConfig[session.status] || statusConfig.Pending;
             const trainer = session.trainerId;
             const isLive = session.status === 'In Progress';
@@ -187,8 +180,12 @@ const MemberOnlineSessions = () => {
             return (
               <div key={session._id} className={`bg-[#FFFFFF] border rounded-2xl p-5 shadow-sm ${isLive ? 'border-green-400 shadow-orange-500/15' : 'border-[#E2E8F0]'}`}>
                 <div className="flex items-start justify-between flex-wrap gap-3">
-                  {/* Trainer info */}
+                  {/* Trainer info with S.No */}
                   <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-[#FFF7ED] border border-[#FFEDD5] rounded-xl flex flex-col items-center justify-center shrink-0 shadow-2xs">
+                      <span className="text-[9px] text-[#C2410C] font-black leading-none">S.NO</span>
+                      <span className="text-sm font-black text-[#EA580C] leading-none mt-0.5">{index + 1}</span>
+                    </div>
                     <div className="w-11 h-11 bg-gradient-to-br from-[#EA580C] to-[#C2410C] rounded-full flex items-center justify-center text-[#FFFFFF] font-bold font-bold text-sm shadow">
                       {trainer?.name?.[0] || <User size={18} />}
                     </div>

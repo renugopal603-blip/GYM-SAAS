@@ -14,11 +14,11 @@ export interface ITrainerWithdrawal extends Document {
   };
   upiDetails?: {
     upiId: string;
-    upiName: string;
+    upiName?: string;
   };
   rejectionReason?: string;
   transactionId?: string;
-  status: 'Pending' | 'Approved' | 'Processing' | 'Completed' | 'Rejected' | 'Cancelled';
+  status: 'Pending' | 'Approved' | 'Processing' | 'Completed' | 'Successful' | 'Failed' | 'Rejected' | 'Cancelled';
   requestedAt: Date;
   processedAt?: Date;
 }
@@ -40,8 +40,12 @@ const trainerWithdrawalSchema = new Schema<ITrainerWithdrawal>({
     upiName: { type: String }
   },
   rejectionReason: { type: String },
-  transactionId: { type: String },
-  status: { type: String, enum: ['Pending', 'Approved', 'Processing', 'Completed', 'Rejected', 'Cancelled'], default: 'Pending' },
+  transactionId: { type: String, index: true },
+  status: { 
+    type: String, 
+    enum: ['Pending', 'Approved', 'Processing', 'Completed', 'Successful', 'Failed', 'Rejected', 'Cancelled'], 
+    default: 'Processing' 
+  },
   requestedAt: { type: Date, default: Date.now },
   processedAt: { type: Date }
 }, { timestamps: true });

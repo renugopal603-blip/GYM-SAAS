@@ -74,7 +74,7 @@ const TrainerMyAssignedFee = () => {
   });
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
+    <div className="w-full space-y-6">
       <TrainerFinancialsTabs />
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>

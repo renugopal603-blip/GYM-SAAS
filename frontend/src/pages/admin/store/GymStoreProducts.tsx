@@ -154,11 +154,11 @@ const emptyForm = {
   image: '',
   sellingPrice: '',
   discountPrice: '',
-  stock: 0,
+  stock: '' as string | number,
   status: 'Active',
   availability: 'Both',
   fulfilmentType: 'Gym Pickup',
-  lowStockThreshold: 5,
+  lowStockThreshold: '' as string | number,
   productType: 'Supplements',
   hasVariants: false,
   attributes: {} as any,
@@ -239,11 +239,11 @@ const GymStoreProducts = () => {
       image: p.image || '',
       sellingPrice: String(p.sellingPrice),
       discountPrice: p.discountPrice ? String(p.discountPrice) : '',
-      stock: p.stock,
+      stock: p.stock !== undefined && p.stock !== null ? String(p.stock) : '',
       status: p.status,
       availability: p.availability,
       fulfilmentType: p.fulfilmentType,
-      lowStockThreshold: p.lowStockThreshold,
+      lowStockThreshold: p.lowStockThreshold !== undefined && p.lowStockThreshold !== null ? String(p.lowStockThreshold) : '',
       productType: p.productType || 'Supplements',
       hasVariants: p.hasVariants || false,
       attributes: p.attributes || {},
@@ -251,7 +251,7 @@ const GymStoreProducts = () => {
         ...v,
         price: String(v.price),
         discountPrice: v.discountPrice ? String(v.discountPrice) : '',
-        stock: v.stock
+        stock: v.stock !== undefined && v.stock !== null ? String(v.stock) : ''
       })),
     });
     setPreviewUrl(resolveWebMediaUrl(p.image || ''));
@@ -366,7 +366,7 @@ const GymStoreProducts = () => {
   const addVariantRow = () => {
     setForm({
       ...form,
-      variants: [...form.variants, { sku: '', attributes: {}, price: form.sellingPrice || '', discountPrice: form.discountPrice || '', stock: 0 }]
+      variants: [...form.variants, { sku: '', attributes: {}, price: form.sellingPrice || '', discountPrice: form.discountPrice || '', stock: '' }]
     });
   };
 
@@ -671,7 +671,7 @@ const GymStoreProducts = () => {
                                     placeholder="0" 
                                   />
                                 </td>
-                                <td className="p-2"><input type="number" min={0} value={v.stock} onKeyDown={(e) => { if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault(); }} onChange={(e) => updateVariant(idx, 'stock', e.target.value)} className="w-full border border-[#E2E8F0] rounded px-2 py-1.5 text-xs w-20" placeholder="0" /></td>
+                                <td className="p-2"><input type="number" min={0} value={v.stock} onKeyDown={(e) => { if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault(); }} onChange={(e) => updateVariant(idx, 'stock', e.target.value.replace(/[^0-9]/g, ''))} className="w-full border border-[#E2E8F0] rounded px-2 py-1.5 text-xs w-20" placeholder="0" /></td>
                                 <td className="p-2 text-center"><button type="button" onClick={() => removeVariant(idx)} className="text-[#9A3412] hover:text-red-700 bg-red-50 p-1.5 rounded"><Trash2 size={14}/></button></td>
                              </tr>
                           ))
@@ -737,11 +737,12 @@ const GymStoreProducts = () => {
                         type="number" 
                         min={0} 
                         value={form.stock} 
+                        placeholder="0"
                         onKeyDown={(e) => { if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault(); }}
                         onChange={(e) => {
                           const val = e.target.value.replace(/[^0-9]/g, '');
                           if (val.length > 7) return;
-                          setForm({ ...form, stock: val === '' ? 0 : Number(val) });
+                          setForm({ ...form, stock: val });
                         }} 
                         className={inputCls} 
                       />
@@ -752,11 +753,12 @@ const GymStoreProducts = () => {
                         type="number" 
                         min={0} 
                         value={form.lowStockThreshold} 
+                        placeholder="0"
                         onKeyDown={(e) => { if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault(); }}
                         onChange={(e) => {
                           const val = e.target.value.replace(/[^0-9]/g, '');
                           if (val.length > 7) return;
-                          setForm({ ...form, lowStockThreshold: val === '' ? 0 : Number(val) });
+                          setForm({ ...form, lowStockThreshold: val });
                         }} 
                         className={inputCls} 
                       />

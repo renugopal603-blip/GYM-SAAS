@@ -986,93 +986,85 @@ const SuperAdminGymOwners = () => {
                                 <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">
                                   Status Controls
                                 </div>
-                                {owner.approvalStatus !== 'APPROVED' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setOpenActionMenuId(null);
-                                      setConfirmAction({
-                                        id: owner._id,
-                                        type: 'APPROVED',
-                                        title: 'Approve Gym Owner',
-                                        message: `Are you sure you want to approve ${owner.firstName} ${owner.lastName} (${owner.gymId?.name || 'Gym'})? This will grant the gym owner full active platform access.`,
-                                        confirmText: 'Approve Owner',
-                                        confirmColor: 'bg-emerald-600 hover:bg-emerald-700'
-                                      });
-                                    }}
-                                    className="w-full flex items-center gap-2 px-3 py-1.5 text-left font-medium text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
-                                    title="Approve gym owner registration"
-                                  >
-                                    <CheckCircle size={14} className="text-emerald-600 shrink-0" />
-                                    <span>Approve</span>
-                                  </button>
-                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionMenuId(null);
+                                    setConfirmAction({
+                                      id: owner._id,
+                                      type: 'APPROVED',
+                                      title: 'Approve Gym Owner',
+                                      message: `Are you sure you want to approve ${owner.firstName} ${owner.lastName} (${owner.gymId?.name || 'Gym'})? This will grant the gym owner full active platform access.`,
+                                      confirmText: 'Approve Owner',
+                                      confirmColor: 'bg-emerald-600 hover:bg-emerald-700'
+                                    });
+                                  }}
+                                  className="w-full flex items-center gap-2 px-3 py-1.5 text-left font-medium text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
+                                  title="Approve gym owner registration"
+                                >
+                                  <CheckCircle size={14} className="text-emerald-600 shrink-0" />
+                                  <span>Approve</span>
+                                </button>
 
-                                {owner.approvalStatus !== 'PENDING' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setOpenActionMenuId(null);
-                                      setConfirmAction({
-                                        id: owner._id,
-                                        type: 'PENDING',
-                                        title: 'Mark as Pending',
-                                        message: `Are you sure you want to revert status to Pending for ${owner.firstName} ${owner.lastName}?`,
-                                        confirmText: 'Mark as Pending',
-                                        confirmColor: 'bg-amber-600 hover:bg-amber-700'
-                                      });
-                                    }}
-                                    className="w-full flex items-center gap-2 px-3 py-1.5 text-left font-medium text-amber-700 hover:bg-amber-50 transition-colors cursor-pointer"
-                                    title="Change status to pending review"
-                                  >
-                                    <Clock size={14} className="text-amber-600 shrink-0" />
-                                    <span>Mark as Pending</span>
-                                  </button>
-                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionMenuId(null);
+                                    setConfirmAction({
+                                      id: owner._id,
+                                      type: 'PENDING',
+                                      title: 'Mark as Pending',
+                                      message: `Are you sure you want to set status to Pending for ${owner.firstName} ${owner.lastName}?`,
+                                      confirmText: 'Set to Pending',
+                                      confirmColor: 'bg-amber-600 hover:bg-amber-700'
+                                    });
+                                  }}
+                                  className="w-full flex items-center gap-2 px-3 py-1.5 text-left font-medium text-amber-700 hover:bg-amber-50 transition-colors cursor-pointer"
+                                  title="Change status to pending review"
+                                >
+                                  <Clock size={14} className="text-amber-600 shrink-0" />
+                                  <span>Pending</span>
+                                </button>
 
-                                {owner.approvalStatus !== 'SUSPENDED' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setOpenActionMenuId(null);
-                                      setConfirmAction({
-                                        id: owner._id,
-                                        type: 'SUSPENDED',
-                                        title: 'Suspend Gym Owner',
-                                        message: `Are you sure you want to suspend ${owner.firstName} ${owner.lastName}? Access to gym management features will be temporarily locked.`,
-                                        confirmText: 'Suspend Access',
-                                        confirmColor: 'bg-orange-600 hover:bg-orange-700'
-                                      });
-                                    }}
-                                    className="w-full flex items-center gap-2 px-3 py-1.5 text-left font-medium text-orange-700 hover:bg-orange-50 transition-colors cursor-pointer"
-                                    title="Suspend gym owner access"
-                                  >
-                                    <ShieldAlert size={14} className="text-orange-600 shrink-0" />
-                                    <span>Suspend</span>
-                                  </button>
-                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionMenuId(null);
+                                    setConfirmAction({
+                                      id: owner._id,
+                                      type: 'SUSPENDED',
+                                      title: 'Suspend Gym Owner',
+                                      message: `Are you sure you want to suspend ${owner.firstName} ${owner.lastName}? Access to gym management features will be temporarily locked.`,
+                                      confirmText: 'Suspend Access',
+                                      confirmColor: 'bg-orange-600 hover:bg-orange-700'
+                                    });
+                                  }}
+                                  className="w-full flex items-center gap-2 px-3 py-1.5 text-left font-medium text-orange-700 hover:bg-orange-50 transition-colors cursor-pointer"
+                                  title="Suspend gym owner access"
+                                >
+                                  <ShieldAlert size={14} className="text-orange-600 shrink-0" />
+                                  <span>Suspend</span>
+                                </button>
 
-                                {owner.approvalStatus !== 'REJECTED' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setOpenActionMenuId(null);
-                                      setConfirmAction({
-                                        id: owner._id,
-                                        type: 'REJECTED',
-                                        title: 'Reject Gym Owner',
-                                        message: `Are you sure you want to reject ${owner.firstName} ${owner.lastName}?`,
-                                        confirmText: 'Reject Registration',
-                                        confirmColor: 'bg-red-600 hover:bg-red-700'
-                                      });
-                                    }}
-                                    className="w-full flex items-center gap-2 px-3 py-1.5 text-left font-medium text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
-                                    title="Reject gym owner registration"
-                                  >
-                                    <XCircle size={14} className="text-red-600 shrink-0" />
-                                    <span>Reject</span>
-                                  </button>
-                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionMenuId(null);
+                                    setConfirmAction({
+                                      id: owner._id,
+                                      type: 'REJECTED',
+                                      title: 'Reject Gym Owner',
+                                      message: `Are you sure you want to reject ${owner.firstName} ${owner.lastName}?`,
+                                      confirmText: 'Reject Registration',
+                                      confirmColor: 'bg-red-600 hover:bg-red-700'
+                                    });
+                                  }}
+                                  className="w-full flex items-center gap-2 px-3 py-1.5 text-left font-medium text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                                  title="Reject gym owner registration"
+                                >
+                                  <XCircle size={14} className="text-red-600 shrink-0" />
+                                  <span>Reject</span>
+                                </button>
                               </div>
 
                               <div className="py-1">
