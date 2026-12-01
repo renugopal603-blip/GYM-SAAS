@@ -886,8 +886,30 @@ export const requestWithdrawal = async (req: AuthRequest, res: Response) => {
         title: 'Withdrawal Initiated',
         message: `Your withdrawal request of ₹${numAmount.toLocaleString('en-IN')} has been submitted and is processing. Transaction ID: ${transactionId}`,
         type: 'success',
+        link: '/trainer/earnings',
         relatedRecordId: withdrawal._id
       });
+    } catch {
+      // Non-fatal notification error
+    }
+
+    // Create Notification for Gym Owner so it surfaces immediately in Gym Owner Dashboard
+    try {
+      const targetGymId = trainerDoc.gymId || ctx.gymId;
+      const gymDoc = targetGymId ? await Gym.findById(targetGymId).select('ownerId') : null;
+      if (gymDoc?.ownerId) {
+        await Notification.create({
+          recipientId: gymDoc.ownerId,
+          recipientRole: 'GYM_OWNER',
+          gymId: targetGymId,
+          branchId: trainerDoc.branchId,
+          title: 'Trainer Withdrawal Request',
+          message: `${trainerDoc.name || 'A trainer'} requested a withdrawal of ₹${numAmount.toLocaleString('en-IN')} via ${withdrawalMethod} (${transactionId}).`,
+          type: 'info',
+          link: '/admin/trainer-withdrawals',
+          relatedRecordId: withdrawal._id
+        });
+      }
     } catch {
       // Non-fatal notification error
     }
@@ -999,7 +1021,11 @@ export const updateWithdrawalStatus = async (req: AuthRequest, res: Response) =>
     const { role } = req.user!;
     const gymId = (await resolveGymId(req)) || req.user?.gymId;
     const { id } = req.params;
-    const { status, transactionId, rejectionReason, notes } = req.body;
+    const { status, transactionId, payoutReference, rejectionReason, ownerResponse, notes } = req.body;
+
+    if (!status) {
+      return res.status(400).json({ success: false, message: 'Status is required' });
+    }
 
     let query: any = { _id: id };
     if (role !== 'SUPER_ADMIN' && gymId) {
@@ -1011,7 +1037,7 @@ export const updateWithdrawalStatus = async (req: AuthRequest, res: Response) =>
       return res.status(404).json({ success: false, message: 'Withdrawal request not found' });
     }
 
-    if (['Completed', 'Rejected', 'Cancelled'].includes(withdrawal.status)) {
+    if (['Approved', 'Completed', 'Successful', 'Rejected', 'Cancelled', 'Failed'].includes(withdrawal.status)) {
       return res.status(400).json({ success: false, message: 'Request is already in a final state' });
     }
 
@@ -1021,42 +1047,77 @@ export const updateWithdrawalStatus = async (req: AuthRequest, res: Response) =>
     }
 
     const oldStatus = withdrawal.status;
+    const isApprovedStatus = ['Approved', 'Completed', 'Successful'].includes(status);
+    const isRejectedStatus = ['Rejected', 'Cancelled', 'Failed'].includes(status);
+    const responseText = String(ownerResponse ?? notes ?? '').trim();
+    const refText = String(payoutReference ?? transactionId ?? '').trim();
+    const rejectText = String(rejectionReason ?? responseText ?? '').trim();
+
     withdrawal.status = status;
-    if (transactionId) withdrawal.transactionId = transactionId;
-    if (rejectionReason) withdrawal.rejectionReason = rejectionReason;
-    if (['Completed', 'Rejected', 'Cancelled'].includes(status)) {
+    if (refText) {
+      withdrawal.payoutReference = refText;
+      if (!withdrawal.transactionId) {
+        withdrawal.transactionId = refText;
+      }
+    }
+    if (responseText) {
+      withdrawal.ownerResponse = responseText;
+    }
+    if (isRejectedStatus && rejectText) {
+      withdrawal.rejectionReason = rejectText;
+      if (!withdrawal.ownerResponse) {
+        withdrawal.ownerResponse = rejectText;
+      }
+    }
+    if (isApprovedStatus || isRejectedStatus) {
       withdrawal.processedAt = new Date();
     }
-    
+
     await withdrawal.save();
 
-    // Handle balances
-    if (status === 'Completed' && oldStatus !== 'Completed') {
-      trainer.pendingWithdrawal -= withdrawal.amount;
-      trainer.withdrawnAmount += withdrawal.amount;
+    // Handle balances safely
+    const wasApproved = ['Approved', 'Completed', 'Successful'].includes(oldStatus);
+    const wasRejected = ['Rejected', 'Cancelled', 'Failed'].includes(oldStatus);
+
+    if (isApprovedStatus && !wasApproved) {
+      trainer.pendingWithdrawal = Math.max(0, (trainer.pendingWithdrawal || 0) - withdrawal.amount);
+      trainer.withdrawnAmount = (trainer.withdrawnAmount || 0) + withdrawal.amount;
       await trainer.save();
-    } else if (['Rejected', 'Cancelled'].includes(status) && !['Rejected', 'Cancelled'].includes(oldStatus)) {
+    } else if (isRejectedStatus && !wasRejected) {
       // Refund available balance
-      trainer.pendingWithdrawal -= withdrawal.amount;
-      trainer.availableBalance += withdrawal.amount;
+      trainer.pendingWithdrawal = Math.max(0, (trainer.pendingWithdrawal || 0) - withdrawal.amount);
+      trainer.availableBalance = (trainer.availableBalance || 0) + withdrawal.amount;
       await trainer.save();
     }
 
     // Notification message
-    let message = `Your withdrawal request for ${withdrawal.amount} has been ${status.toLowerCase()}.`;
-    if (status === 'Processing') message = `Your withdrawal of ${withdrawal.amount} is currently being processed.`;
-    if (status === 'Rejected' && rejectionReason) message = `Your withdrawal request for ${withdrawal.amount} was rejected. Reason: ${rejectionReason}`;
+    const formattedAmount = `₹${Number(withdrawal.amount || 0).toLocaleString('en-IN')}`;
+    let message = `Your withdrawal request for ${formattedAmount} has been updated to ${status}.`;
+    if (isApprovedStatus) {
+      message = `Your withdrawal request for ${formattedAmount} has been approved and paid by the Gym Owner.${refText ? ` Ref: ${refText}.` : ''}${responseText ? ` Note: ${responseText}` : ''}`;
+    } else if (status === 'Pending') {
+      message = `Your withdrawal request for ${formattedAmount} is marked as pending by the Gym Owner.${responseText ? ` Note: ${responseText}` : ''}`;
+    } else if (status === 'Processing') {
+      message = `Your withdrawal of ${formattedAmount} is currently being processed.${responseText ? ` Note: ${responseText}` : ''}`;
+    } else if (isRejectedStatus) {
+      message = `Your withdrawal request for ${formattedAmount} was ${status.toLowerCase()} by the Gym Owner and refunded to your available balance.${rejectText ? ` Reason: ${rejectText}` : ''}`;
+    }
 
     // Create Notification for Trainer
-    await Notification.create({
-      recipientId: trainer.userId,
-      recipientRole: 'TRAINER',
-      gymId: trainer.gymId,
-      title: `Withdrawal ${status}`,
-      message,
-      type: status === 'Rejected' ? 'alert' : 'info',
-      relatedRecordId: withdrawal._id
-    });
+    try {
+      await Notification.create({
+        recipientId: trainer.userId,
+        recipientRole: 'TRAINER',
+        gymId: trainer.gymId,
+        title: isApprovedStatus ? 'Withdrawal Approved & Paid' : `Withdrawal ${status}`,
+        message,
+        type: isRejectedStatus ? 'alert' : 'success',
+        link: '/trainer/earnings',
+        relatedRecordId: withdrawal._id
+      });
+    } catch {
+      // Non-fatal notification error
+    }
 
     res.status(200).json({ success: true, message: `Withdrawal status updated to ${status}`, withdrawal });
   } catch (error: any) {

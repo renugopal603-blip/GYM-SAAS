@@ -9,11 +9,11 @@ import {
   X,
   CheckCheck,
   Trash2,
-  ExternalLink,
-  Users
+  ExternalLink
 } from 'lucide-react';
 import api from '../../utils/api';
 import clsx from 'clsx';
+import { markAuthorizedNavigation } from '../../components/NavigationGuard';
 
 const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string; border: string }> = {
   info: { icon: Info, color: 'text-[#EA580C]', bg: 'bg-[#FFF7ED]', border: 'border-[#FFEDD5]' },
@@ -26,7 +26,7 @@ const TrainerNotifications: React.FC = () => {
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'unread' | 'clients' | 'alerts'>('all');
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [selected, setSelected] = useState<any>(null);
 
   const fetchNotifications = async () => {
@@ -80,13 +80,84 @@ const TrainerNotifications: React.FC = () => {
     setSelected(notif);
   };
 
+  const resolveNotificationDestination = (notif: any): string => {
+    if (notif?.link && typeof notif.link === 'string' && notif.link.trim()) {
+      return notif.link.trim();
+    }
+    const text = `${notif?.title || ''} ${notif?.message || ''}`.toLowerCase();
+    if (text.includes('withdrawal') || text.includes('earning') || text.includes('balance') || text.includes('payout')) {
+      return '/trainer/earnings';
+    }
+    if (text.includes('assigned fee') || text.includes('trainer fee') || text.includes('commission')) {
+      return '/trainer/my-fee';
+    }
+    if (text.includes('payment')) {
+      return '/trainer/payments-received';
+    }
+    if (text.includes('plan request') || text.includes('ai feedback') || text.includes('ai review') || text.includes('assessment')) {
+      return '/trainer/ai-feedback';
+    }
+    if (text.includes('workout plan') || text.includes('workout')) {
+      return '/trainer/workout-plans';
+    }
+    if (text.includes('diet') || text.includes('meal') || text.includes('nutrition')) {
+      return '/trainer/diet-plans';
+    }
+    if (text.includes('online session') || text.includes('virtual') || text.includes('video')) {
+      return '/trainer/online-sessions';
+    }
+    if (text.includes('booking') || text.includes('session')) {
+      return '/trainer/session-bookings';
+    }
+    if (text.includes('schedule')) {
+      return '/trainer/schedule';
+    }
+    if (text.includes('attendance') || text.includes('check-in')) {
+      return '/trainer/attendance';
+    }
+    if (text.includes('message') || text.includes('chat')) {
+      return '/trainer/messages';
+    }
+    if (text.includes('review') || text.includes('rating')) {
+      return '/trainer/reviews';
+    }
+    if (text.includes('reward')) {
+      return '/trainer/rewards';
+    }
+    if (text.includes('challenge')) {
+      return '/trainer/challenges';
+    }
+    if (text.includes('interview')) {
+      return '/trainer/interviews';
+    }
+    if (text.includes('offer')) {
+      return '/trainer/job-offers';
+    }
+    if (text.includes('hiring request')) {
+      return '/trainer/hiring-requests';
+    }
+    if (text.includes('application') || text.includes('job') || text.includes('vacancy')) {
+      return '/trainer/applications';
+    }
+    if (text.includes('member') || text.includes('client')) {
+      return '/trainer/members';
+    }
+    return '/trainer/dashboard';
+  };
+
+  const handleOpenNotification = (notif: any, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if (!notif.isRead) {
+      markAsRead(notif._id);
+    }
+    markAuthorizedNavigation();
+    navigate(resolveNotificationDestination(notif));
+  };
+
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
   const filteredNotifications = notifications.filter(notif => {
     if (filter === 'unread') return !notif.isRead;
-    const text = `${notif.title} ${notif.message}`.toLowerCase();
-    if (filter === 'clients') return text.includes('client') || text.includes('plan') || text.includes('session') || text.includes('booking');
-    if (filter === 'alerts') return notif.type === 'alert' || text.includes('alert') || text.includes('warning');
     return true;
   });
 
@@ -159,32 +230,6 @@ const TrainerNotifications: React.FC = () => {
         >
           Unread ({unreadCount})
         </button>
-
-        <button
-          onClick={() => setFilter('clients')}
-          className={clsx(
-            "px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5",
-            filter === 'clients'
-              ? 'bg-[#C2410C] text-white shadow-md shadow-orange-500/15 border border-[#FDBA74]'
-              : 'bg-[#FFFFFF] text-[#64748B] hover:text-[#C2410C] border border-[#E2E8F0]'
-          )}
-        >
-          <Users size={13} className="text-[#EA580C]" />
-          Clients & Sessions
-        </button>
-
-        <button
-          onClick={() => setFilter('alerts')}
-          className={clsx(
-            "px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5",
-            filter === 'alerts'
-              ? 'bg-[#C2410C] text-white shadow-md shadow-orange-500/15 border border-[#FDBA74]'
-              : 'bg-[#FFFFFF] text-[#64748B] hover:text-[#C2410C] border border-[#E2E8F0]'
-          )}
-        >
-          <AlertCircle size={13} className="text-[#B91C1C]" />
-          Alerts
-        </button>
       </div>
 
       {/* Notifications List */}
@@ -214,29 +259,41 @@ const TrainerNotifications: React.FC = () => {
                 key={notif._id}
                 onClick={() => openNotification(notif)}
                 className={clsx(
-                  "w-full text-left p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 shadow-xl hover:shadow-md",
+                  "w-full text-left p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 shadow-sm hover:shadow-md",
                   isUnread
                     ? 'bg-[#FFFFFF] border-l-4 border-l-[#F97316] border-[#E2E8F0] hover:border-[#FFEDD5]'
-                    : 'bg-[#FFFFFF] border-[#E2E8F0] hover:border-[#E2E8F0] opacity-80'
+                    : 'bg-[#FFFFFF] border-[#E2E8F0] hover:border-[#CBD5E1] opacity-90'
                 )}
               >
-                <div className={clsx("w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border", config.bg, config.border, config.color)}>
-                  <Icon size={18} />
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex justify-between items-start mb-1 gap-3">
-                    <h4 className={clsx("text-sm sm:text-base truncate", isUnread ? 'font-bold text-[#111827]' : 'font-semibold text-[#475569]')}>
-                      {notif.title}
-                    </h4>
-                    <span className="text-[11px] text-zinc-500 whitespace-nowrap shrink-0">
-                      {notif.createdAt ? new Date(notif.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}
-                    </span>
+                <div className="flex items-start gap-3.5 sm:gap-4 flex-1 min-w-0">
+                  <div className={clsx("w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border", config.bg, config.border, config.color)}>
+                    <Icon size={18} />
                   </div>
 
-                  <p className="text-xs sm:text-sm text-[#64748B] line-clamp-2 leading-relaxed">
-                    {notif.message}
-                  </p>
+                  <div className="flex-1 min-w-0">
+                    <h4 className={clsx("text-sm sm:text-base truncate mb-1", isUnread ? 'font-bold text-[#111827]' : 'font-semibold text-[#475569]')}>
+                      {notif.title}
+                    </h4>
+                    <p className="text-xs sm:text-sm text-[#64748B] line-clamp-2 leading-relaxed">
+                      {notif.message}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Right side: Timestamp + Open Button */}
+                <div className="flex flex-col items-end gap-2 shrink-0">
+                  <span className="text-[11px] text-zinc-500 whitespace-nowrap">
+                    {notif.createdAt ? new Date(notif.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => handleOpenNotification(notif, e)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-95"
+                    title="Open destination page"
+                  >
+                    <span>Open</span>
+                    <ExternalLink size={12} />
+                  </button>
                 </div>
               </div>
             );
@@ -306,11 +363,22 @@ const TrainerNotifications: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-2">
+              <div className="pt-2 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleOpenNotification(selected);
+                    setSelected(null);
+                  }}
+                  className="flex-1 py-2.5 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm"
+                >
+                  <span>Open Page</span>
+                  <ExternalLink size={13} />
+                </button>
                 <button
                   type="button"
                   onClick={() => setSelected(null)}
-                  className="w-full py-2.5 rounded-xl bg-[#F8FAFC] hover:bg-[#FFF7ED] border border-[#E2E8F0] hover:border-[#FDBA74] text-[#111827] hover:text-[#C2410C] font-bold text-xs transition cursor-pointer shadow-sm"
+                  className="flex-1 py-2.5 rounded-xl bg-[#F8FAFC] hover:bg-[#FFF7ED] border border-[#E2E8F0] hover:border-[#FDBA74] text-[#111827] hover:text-[#C2410C] font-bold text-xs transition cursor-pointer shadow-sm"
                 >
                   Close
                 </button>

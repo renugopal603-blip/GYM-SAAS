@@ -10,11 +10,11 @@ import {
   CheckCheck,
   Trash2,
   ExternalLink,
-  Building2,
   ShieldCheck
 } from 'lucide-react';
 import api from '../../utils/api';
 import clsx from 'clsx';
+import { markAuthorizedNavigation } from '../../components/NavigationGuard';
 
 const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string; border: string }> = {
   info: { icon: Info, color: 'text-[#EA580C]', bg: 'bg-[#FFF7ED]', border: 'border-[#FFEDD5]' },
@@ -30,7 +30,7 @@ const INITIAL_SUPER_ADMIN_NOTIFS = [
     message: 'Perfect Fitness Studio has completed onboarding and activated their Annual Gold SaaS License.',
     type: 'success',
     isRead: false,
-    link: '/super-admin/gyms',
+    link: '/super-admin/gym-owners',
     createdAt: new Date(Date.now() - 1000 * 60 * 25).toISOString()
   },
   {
@@ -73,7 +73,7 @@ const SuperAdminNotifications: React.FC = () => {
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'unread' | 'alerts' | 'gyms'>('all');
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [selected, setSelected] = useState<any>(null);
 
   const fetchNotifications = async () => {
@@ -103,7 +103,7 @@ const SuperAdminNotifications: React.FC = () => {
     try {
       await api.put(`/notifications/${id}/read`);
       setNotifications(prev => prev.map(n => n._id === id ? { ...n, isRead: true } : n));
-    } catch (err) {
+    } catch {
       setNotifications(prev => prev.map(n => n._id === id ? { ...n, isRead: true } : n));
     }
   };
@@ -112,7 +112,7 @@ const SuperAdminNotifications: React.FC = () => {
     try {
       await api.put('/notifications/mark-all-read');
       setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-    } catch (err) {
+    } catch {
       setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
     }
   };
@@ -123,7 +123,7 @@ const SuperAdminNotifications: React.FC = () => {
       await api.delete(`/notifications/${id}`);
       setNotifications(prev => prev.filter(n => n._id !== id));
       if (selected?._id === id) setSelected(null);
-    } catch (err) {
+    } catch {
       setNotifications(prev => prev.filter(n => n._id !== id));
       if (selected?._id === id) setSelected(null);
     }
@@ -134,13 +134,58 @@ const SuperAdminNotifications: React.FC = () => {
     setSelected(notif);
   };
 
+  const resolveNotificationDestination = (notif: any): string => {
+    if (notif?.link && typeof notif.link === 'string' && notif.link.trim()) {
+      const trimmed = notif.link.trim();
+      return trimmed === '/super-admin/gyms' ? '/super-admin/gym-owners' : trimmed;
+    }
+    const text = `${notif?.title || ''} ${notif?.message || ''}`.toLowerCase();
+    if (text.includes('subscription') || text.includes('license') || text.includes('razorpay') || text.includes('plan')) {
+      return '/super-admin/subscriptions';
+    }
+    if (text.includes('approval') || text.includes('pending gym')) {
+      return '/super-admin/gym-approvals';
+    }
+    if (text.includes('invitation') || text.includes('invite')) {
+      return '/super-admin/invitations';
+    }
+    if (text.includes('enquiry') || text.includes('inquiry') || text.includes('enterprise')) {
+      return '/super-admin/enquiries';
+    }
+    if (text.includes('payout') || text.includes('withdrawal')) {
+      return '/super-admin/payouts';
+    }
+    if (text.includes('revenue') || text.includes('analytics')) {
+      return '/super-admin/revenue-analytics';
+    }
+    if (text.includes('customer') || text.includes('member')) {
+      return '/super-admin/customers';
+    }
+    if (text.includes('lead')) {
+      return '/super-admin/leads';
+    }
+    if (text.includes('store')) {
+      return '/super-admin/store';
+    }
+    if (text.includes('gym') || text.includes('owner') || text.includes('tenant')) {
+      return '/super-admin/gym-owners';
+    }
+    return '/super-admin/dashboard';
+  };
+
+  const handleOpenNotification = (notif: any, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if (!notif.isRead) {
+      markAsRead(notif._id);
+    }
+    markAuthorizedNavigation();
+    navigate(resolveNotificationDestination(notif));
+  };
+
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
   const filteredNotifications = notifications.filter(notif => {
     if (filter === 'unread') return !notif.isRead;
-    const text = `${notif.title} ${notif.message}`.toLowerCase();
-    if (filter === 'alerts') return notif.type === 'alert' || text.includes('alert') || text.includes('warning');
-    if (filter === 'gyms') return text.includes('gym') || text.includes('owner') || text.includes('subscription') || text.includes('tenant');
     return true;
   });
 
@@ -202,32 +247,6 @@ const SuperAdminNotifications: React.FC = () => {
         >
           Unread ({unreadCount})
         </button>
-
-        <button
-          onClick={() => setFilter('alerts')}
-          className={clsx(
-            "px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5",
-            filter === 'alerts'
-              ? 'bg-[#C2410C] text-white shadow-md shadow-orange-500/15 border border-[#FDBA74]'
-              : 'bg-[#FFFFFF] text-[#64748B] hover:text-[#C2410C] border border-[#E2E8F0]'
-          )}
-        >
-          <AlertCircle size={13} className="text-[#B91C1C]" />
-          Alerts
-        </button>
-
-        <button
-          onClick={() => setFilter('gyms')}
-          className={clsx(
-            "px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5",
-            filter === 'gyms'
-              ? 'bg-[#C2410C] text-white shadow-md shadow-orange-500/15 border border-[#FDBA74]'
-              : 'bg-[#FFFFFF] text-[#64748B] hover:text-[#C2410C] border border-[#E2E8F0]'
-          )}
-        >
-          <Building2 size={13} className="text-[#EA580C]" />
-          Gym & Tenant Activity
-        </button>
       </div>
 
       {/* Notifications List */}
@@ -255,48 +274,61 @@ const SuperAdminNotifications: React.FC = () => {
                 key={notif._id}
                 onClick={() => openNotification(notif)}
                 className={clsx(
-                  "w-full text-left p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 shadow-xl",
+                  "w-full text-left p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 shadow-sm hover:shadow-md",
                   isUnread
                     ? 'bg-[#FFFFFF] border-l-4 border-l-[#F97316] border-[#E2E8F0] hover:border-[#FFEDD5]'
-                    : 'bg-[#FFFFFF] border-[#E2E8F0] hover:border-[#E2E8F0] opacity-80'
+                    : 'bg-[#FFFFFF] border-[#E2E8F0] hover:border-[#CBD5E1] opacity-90'
                 )}
               >
-                <div className={clsx("w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border", config.bg, config.border, config.color)}>
-                  <Icon size={18} />
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex justify-between items-start mb-1 gap-3">
-                    <h4 className={clsx("text-sm sm:text-base truncate", isUnread ? 'font-bold text-[#111827]' : 'font-semibold text-[#475569]')}>
-                      {notif.title}
-                    </h4>
-                    <span className="text-[11px] text-zinc-500 whitespace-nowrap shrink-0">
-                      {notif.createdAt ? new Date(notif.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}
-                    </span>
+                <div className="flex items-start gap-3.5 sm:gap-4 flex-1 min-w-0">
+                  <div className={clsx("w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border", config.bg, config.border, config.color)}>
+                    <Icon size={18} />
                   </div>
 
-                  <p className="text-xs sm:text-sm text-[#64748B] line-clamp-2 leading-relaxed">
-                    {notif.message}
-                  </p>
+                  <div className="flex-1 min-w-0">
+                    <h4 className={clsx("text-sm sm:text-base truncate mb-1", isUnread ? 'font-bold text-[#111827]' : 'font-semibold text-[#475569]')}>
+                      {notif.title}
+                    </h4>
+                    <p className="text-xs sm:text-sm text-[#64748B] line-clamp-2 leading-relaxed">
+                      {notif.message}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 self-center">
-                  {isUnread && (
+                {/* Right side: Timestamp + Actions + Open Button */}
+                <div className="flex flex-col items-end gap-2 shrink-0">
+                  <span className="text-[11px] text-zinc-500 whitespace-nowrap">
+                    {notif.createdAt ? new Date(notif.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {isUnread && (
+                      <button
+                        type="button"
+                        onClick={(e) => markAsRead(notif._id, e)}
+                        title="Mark as read"
+                        className="p-1.5 rounded-lg hover:bg-[#FFF7ED] text-[#EA580C] transition cursor-pointer"
+                      >
+                        <CheckCheck size={15} />
+                      </button>
+                    )}
                     <button
-                      onClick={(e) => markAsRead(notif._id, e)}
-                      title="Mark as read"
-                      className="p-1.5 rounded-lg hover:bg-[#FFFFFF]/10 text-[#EA580C] hover:text-white transition cursor-pointer"
+                      type="button"
+                      onClick={(e) => deleteNotification(notif._id, e)}
+                      title="Dismiss"
+                      className="p-1.5 rounded-lg hover:bg-red-50 text-zinc-500 hover:text-[#B91C1C] transition cursor-pointer"
                     >
-                      <CheckCheck size={16} />
+                      <Trash2 size={15} />
                     </button>
-                  )}
-                  <button
-                    onClick={(e) => deleteNotification(notif._id, e)}
-                    title="Dismiss"
-                    className="p-1.5 rounded-lg hover:bg-red-50 text-zinc-500 hover:text-[#B91C1C] transition cursor-pointer"
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleOpenNotification(notif, e)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-95"
+                      title="Open destination page"
+                    >
+                      <span>Open</span>
+                      <ExternalLink size={12} />
+                    </button>
+                  </div>
                 </div>
               </div>
             );
@@ -366,11 +398,22 @@ const SuperAdminNotifications: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-2">
+              <div className="pt-2 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleOpenNotification(selected);
+                    setSelected(null);
+                  }}
+                  className="flex-1 py-2.5 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm"
+                >
+                  <span>Open Page</span>
+                  <ExternalLink size={13} />
+                </button>
                 <button
                   type="button"
                   onClick={() => setSelected(null)}
-                  className="w-full py-2.5 rounded-xl bg-[#F8FAFC] hover:bg-[#FFF7ED] border border-[#E2E8F0] hover:border-[#FDBA74] text-[#111827] hover:text-[#C2410C] font-bold text-xs transition cursor-pointer shadow-sm"
+                  className="flex-1 py-2.5 rounded-xl bg-[#F8FAFC] hover:bg-[#FFF7ED] border border-[#E2E8F0] hover:border-[#FDBA74] text-[#111827] hover:text-[#C2410C] font-bold text-xs transition cursor-pointer shadow-sm"
                 >
                   Close
                 </button>

@@ -374,7 +374,7 @@ const TrainerAttendance = () => {
           </div>
         ) : (
           <div className="divide-y divide-[#E2E8F0]">
-            {filteredSessions.map((session) => {
+            {filteredSessions.map((session, index) => {
               const currentStatus = session.attendanceStatus || (session.status === 'Completed' ? 'Present' : 'Pending');
               return (
                 <div
@@ -383,6 +383,12 @@ const TrainerAttendance = () => {
                 >
                   {/* Member Profile & Session Time */}
                   <div className="flex items-center gap-3 min-w-0">
+                    {/* S.No Badge Button */}
+                    <div className="w-10 h-10 bg-[#FFF7ED] border border-[#FFEDD5] rounded-xl flex flex-col items-center justify-center shrink-0 shadow-2xs">
+                      <span className="text-[9px] text-[#C2410C] font-black leading-none">S.NO</span>
+                      <span className="text-sm font-black text-[#EA580C] leading-none mt-0.5">{index + 1}</span>
+                    </div>
+
                     <div className="w-10 h-10 rounded-full bg-[#C2410C] text-white font-bold flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden">
                       {session.customerId?.profilePhoto ? (
                         <img src={session.customerId.profilePhoto} alt="profile" className="w-full h-full object-cover" />

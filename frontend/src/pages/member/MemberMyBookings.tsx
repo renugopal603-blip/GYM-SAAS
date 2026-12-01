@@ -12,7 +12,7 @@ const MemberMyBookings = () => {
 
   const fetchSessions = async () => {
     try {
-      const res = await api.get('/trainer-sessions/member');
+      const res = await api.get('/trainer-sessions/member', { skipCache: true } as any);
       if (res.data.success) {
         setSessions(res.data.sessions);
       }
@@ -49,14 +49,43 @@ const MemberMyBookings = () => {
     }
   };
 
+  const getSessionTimestamp = (s: any) => {
+    const datePart = String(s?.date || '').slice(0, 10);
+    const timeStr = String(s?.startTime || '').trim();
+    const match = timeStr.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
+    let hours = 0;
+    let mins = 0;
+    if (match) {
+      hours = parseInt(match[1], 10);
+      mins = parseInt(match[2], 10);
+      const meridiem = match[3]?.toUpperCase();
+      if (meridiem === 'PM' && hours < 12) hours += 12;
+      if (meridiem === 'AM' && hours === 12) hours = 0;
+    }
+    const base = datePart ? new Date(`${datePart}T00:00:00`).getTime() : 0;
+    if (!base || Number.isNaN(base)) {
+      return new Date(s?.createdAt || 0).getTime();
+    }
+    return base + (hours * 60 + mins) * 60 * 1000;
+  };
+
   const bookedStatuses = ['Pending', 'Awaiting Payment', 'Confirmed', 'Approved', 'Upcoming', 'In Progress', 'Reschedule Requested', 'Rescheduled'];
   
-  const filteredSessions = sessions.filter(s => {
-    if (activeTab === 'Booked') {
-      return bookedStatuses.includes(s.status);
-    }
-    return !bookedStatuses.includes(s.status); // History (Completed, Cancelled, Rejected, Refunded)
-  });
+  const filteredSessions = sessions
+    .filter(s => {
+      if (activeTab === 'Booked') {
+        return bookedStatuses.includes(s.status);
+      }
+      return !bookedStatuses.includes(s.status); // History (Completed, Cancelled, Rejected, Refunded)
+    })
+    .sort((a, b) => {
+      const diff = getSessionTimestamp(a) - getSessionTimestamp(b);
+      if (diff !== 0) {
+        return activeTab === 'Booked' ? diff : -diff;
+      }
+      const createdDiff = new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+      return activeTab === 'Booked' ? createdDiff : -createdDiff;
+    });
 
   const getStatusDisplay = (status: string) => {
     switch (status) {

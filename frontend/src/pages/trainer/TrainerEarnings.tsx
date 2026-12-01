@@ -26,6 +26,7 @@ import TrainerFinancialsTabs from '../../components/Trainer/TrainerFinancialsTab
 interface WithdrawalRecord {
   _id: string;
   transactionId?: string;
+  payoutReference?: string;
   amount: number;
   withdrawalMethod: 'Bank Transfer' | 'UPI';
   bankDetails?: {
@@ -41,6 +42,7 @@ interface WithdrawalRecord {
   status: 'Pending' | 'Approved' | 'Processing' | 'Completed' | 'Successful' | 'Failed' | 'Rejected' | 'Cancelled';
   requestedAt: string;
   processedAt?: string;
+  ownerResponse?: string;
   rejectionReason?: string;
 }
 
@@ -72,7 +74,7 @@ const TrainerEarnings = () => {
 
   const fetchEarnings = useCallback(async () => {
     try {
-      const res = await api.get('/trainer-payments/my-earnings');
+      const res = await api.get('/trainer-payments/my-earnings', { skipCache: true } as any);
       setData(res.data);
     } catch {
       /* silent */
@@ -81,10 +83,10 @@ const TrainerEarnings = () => {
     }
   }, []);
 
-  const fetchWithdrawals = useCallback(async () => {
+  const fetchWithdrawals = useCallback(async (showSpinner = false) => {
     try {
-      setWithdrawalsLoading(true);
-      const res = await api.get('/trainer-payments/my-withdrawals');
+      if (showSpinner) setWithdrawalsLoading(true);
+      const res = await api.get('/trainer-payments/my-withdrawals', { skipCache: true } as any);
       if (res.data?.withdrawals) {
         setWithdrawals(res.data.withdrawals);
       }
@@ -96,8 +98,28 @@ const TrainerEarnings = () => {
   }, []);
 
   useEffect(() => {
-    fetchEarnings();
-    fetchWithdrawals();
+    let active = true;
+    const loadInitial = async () => {
+      await Promise.all([fetchEarnings(), fetchWithdrawals(false)]);
+    };
+    if (active) {
+      void loadInitial();
+    }
+
+    const interval = setInterval(() => {
+      void fetchEarnings();
+      void fetchWithdrawals(false);
+    }, 15000);
+    const onFocus = () => {
+      void fetchEarnings();
+      void fetchWithdrawals(false);
+    };
+    window.addEventListener('focus', onFocus);
+    return () => {
+      active = false;
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
   }, [fetchEarnings, fetchWithdrawals]);
 
   // Auto-dismiss toast
@@ -153,7 +175,15 @@ const TrainerEarnings = () => {
 
   const getStatusBadge = (status: string) => {
     const s = String(status || '').toLowerCase();
-    if (s === 'processing' || s === 'pending') {
+    if (s === 'pending') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+          <Clock size={12} className="text-amber-600" />
+          Pending
+        </span>
+      );
+    }
+    if (s === 'processing') {
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
           <Clock size={12} className="animate-pulse text-amber-600" />
@@ -165,11 +195,19 @@ const TrainerEarnings = () => {
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
           <CheckCircle size={12} className="text-emerald-600" />
-          Successful
+          Approved &amp; Paid
         </span>
       );
     }
-    if (s === 'failed' || s === 'rejected' || s === 'cancelled') {
+    if (s === 'rejected') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+          <XCircle size={12} className="text-rose-600" />
+          Rejected
+        </span>
+      );
+    }
+    if (s === 'failed' || s === 'cancelled') {
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
           <XCircle size={12} className="text-rose-600" />
@@ -310,11 +348,10 @@ const TrainerEarnings = () => {
       {/* Toast Alert */}
       {toast && (
         <div
-          className={`p-4 rounded-2xl flex items-start justify-between gap-3 shadow-md border ${
-            toast.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-              : 'bg-rose-50 border-rose-200 text-rose-900'
-          } animate-fadeIn`}
+          className={`p-4 rounded-2xl flex items-start justify-between gap-3 shadow-md border ${toast.type === 'success'
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+            : 'bg-rose-50 border-rose-200 text-rose-900'
+            } animate-fadeIn`}
         >
           <div className="flex items-start gap-3">
             {toast.type === 'success' ? (
@@ -349,11 +386,10 @@ const TrainerEarnings = () => {
         <button
           onClick={handleOpenModal}
           disabled={availableBalance <= 0}
-          className={`px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all shrink-0 ${
-            availableBalance > 0
-              ? 'bg-[#EA580C] hover:bg-[#C2410C] text-white hover:shadow-md cursor-pointer'
-              : 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
-          }`}
+          className={`px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all shrink-0 ${availableBalance > 0
+            ? 'bg-[#EA580C] hover:bg-[#C2410C] text-white hover:shadow-md cursor-pointer'
+            : 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
+            }`}
           title={availableBalance <= 0 ? 'No available balance to withdraw' : 'Withdraw your available earnings'}
         >
           <Wallet size={17} />
@@ -443,11 +479,10 @@ const TrainerEarnings = () => {
                   <button
                     onClick={handleOpenModal}
                     disabled={availableBalance <= 0}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all ${
-                      availableBalance > 0
-                        ? 'bg-[#EA580C] hover:bg-[#C2410C] text-white cursor-pointer'
-                        : 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
-                    }`}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all ${availableBalance > 0
+                      ? 'bg-[#EA580C] hover:bg-[#C2410C] text-white cursor-pointer'
+                      : 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
+                      }`}
                   >
                     <ArrowUpRight size={15} />
                     <span>Withdraw Money</span>
@@ -481,11 +516,10 @@ const TrainerEarnings = () => {
               <button
                 onClick={handleOpenModal}
                 disabled={availableBalance <= 0}
-                className={`mt-4 px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-all ${
-                  availableBalance > 0
-                    ? 'bg-[#EA580C] hover:bg-[#C2410C] text-white cursor-pointer'
-                    : 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
-                }`}
+                className={`mt-4 px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-all ${availableBalance > 0
+                  ? 'bg-[#EA580C] hover:bg-[#C2410C] text-white cursor-pointer'
+                  : 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
+                  }`}
               >
                 <ArrowUpRight size={15} />
                 <span>Withdraw Money</span>
@@ -720,13 +754,12 @@ const TrainerEarnings = () => {
                         key={preset}
                         disabled={isSubmitting || preset > availableBalance}
                         onClick={() => setAmount(String(preset))}
-                        className={`text-xs px-2 py-0.5 rounded-md border transition-all ${
-                          Number(amount) === preset
-                            ? 'bg-[#EA580C] text-white border-[#EA580C] font-bold'
-                            : preset > availableBalance
+                        className={`text-xs px-2 py-0.5 rounded-md border transition-all ${Number(amount) === preset
+                          ? 'bg-[#EA580C] text-white border-[#EA580C] font-bold'
+                          : preset > availableBalance
                             ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed'
                             : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-[#EA580C] hover:text-[#EA580C]'
-                        }`}
+                          }`}
                       >
                         ₹{preset.toLocaleString('en-IN')}
                       </button>
@@ -735,11 +768,10 @@ const TrainerEarnings = () => {
                       type="button"
                       disabled={isSubmitting || availableBalance <= 0}
                       onClick={() => setAmount(String(availableBalance))}
-                      className={`text-xs px-2 py-0.5 rounded-md border font-semibold transition-all ${
-                        Number(amount) === availableBalance && availableBalance > 0
-                          ? 'bg-[#EA580C] text-white border-[#EA580C]'
-                          : 'bg-[#FFF7ED] text-[#EA580C] border-[#FFEDD5] hover:bg-[#FFEDD5]'
-                      }`}
+                      className={`text-xs px-2 py-0.5 rounded-md border font-semibold transition-all ${Number(amount) === availableBalance && availableBalance > 0
+                        ? 'bg-[#EA580C] text-white border-[#EA580C]'
+                        : 'bg-[#FFF7ED] text-[#EA580C] border-[#FFEDD5] hover:bg-[#FFEDD5]'
+                        }`}
                     >
                       Max (₹{availableBalance.toLocaleString('en-IN')})
                     </button>
@@ -756,11 +788,10 @@ const TrainerEarnings = () => {
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => setMethod('UPI')}
-                      className={`py-2 px-3 rounded-lg border flex items-center justify-center gap-2 text-xs font-semibold transition-all cursor-pointer ${
-                        method === 'UPI'
-                          ? 'border-[#EA580C] bg-[#FFF7ED] text-[#EA580C] shadow-xs'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                      }`}
+                      className={`py-2 px-3 rounded-lg border flex items-center justify-center gap-2 text-xs font-semibold transition-all cursor-pointer ${method === 'UPI'
+                        ? 'border-[#EA580C] bg-[#FFF7ED] text-[#EA580C] shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
                     >
                       <Smartphone size={14} />
                       <span>UPI</span>
@@ -769,11 +800,10 @@ const TrainerEarnings = () => {
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => setMethod('Bank Transfer')}
-                      className={`py-2 px-3 rounded-lg border flex items-center justify-center gap-2 text-xs font-semibold transition-all cursor-pointer ${
-                        method === 'Bank Transfer'
-                          ? 'border-[#EA580C] bg-[#FFF7ED] text-[#EA580C] shadow-xs'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                      }`}
+                      className={`py-2 px-3 rounded-lg border flex items-center justify-center gap-2 text-xs font-semibold transition-all cursor-pointer ${method === 'Bank Transfer'
+                        ? 'border-[#EA580C] bg-[#FFF7ED] text-[#EA580C] shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
                     >
                       <Building2 size={14} />
                       <span>Bank Transfer</span>
@@ -920,11 +950,10 @@ const TrainerEarnings = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting || availableBalance <= 0 || !amount || Number(amount) <= 0 || Number(amount) > availableBalance}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all ${
-                    isSubmitting || availableBalance <= 0 || !amount || Number(amount) <= 0 || Number(amount) > availableBalance
-                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      : 'bg-[#EA580C] hover:bg-[#C2410C] text-white cursor-pointer hover:shadow-md'
-                  }`}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all ${isSubmitting || availableBalance <= 0 || !amount || Number(amount) <= 0 || Number(amount) > availableBalance
+                    ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                    : 'bg-[#EA580C] hover:bg-[#C2410C] text-white cursor-pointer hover:shadow-md'
+                    }`}
                 >
                   {isSubmitting ? (
                     <>
@@ -1092,6 +1121,15 @@ const TrainerEarnings = () => {
                     </div>
                   </>
                 )}
+
+                {selectedWithdrawal.payoutReference && (
+                  <div className="flex items-center justify-between border-t border-slate-200/60 pt-2.5">
+                    <span className="text-slate-500 font-medium">Payout / UTR Reference</span>
+                    <span className="font-mono font-bold text-[#EA580C]">
+                      {selectedWithdrawal.payoutReference}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Status Note */}
@@ -1100,7 +1138,7 @@ const TrainerEarnings = () => {
                 <span>
                   {String(selectedWithdrawal.status).toLowerCase() === 'processing' || String(selectedWithdrawal.status).toLowerCase() === 'pending'
                     ? 'This withdrawal request is currently in processing. Payout will be disbursed directly to the designated account.'
-                    : String(selectedWithdrawal.status).toLowerCase() === 'successful' || String(selectedWithdrawal.status).toLowerCase() === 'completed'
+                    : ['successful', 'completed', 'approved'].includes(String(selectedWithdrawal.status).toLowerCase())
                     ? 'This payout has been completed and disbursed to the registered payment destination.'
                     : 'This withdrawal request could not be completed.'}
                 </span>

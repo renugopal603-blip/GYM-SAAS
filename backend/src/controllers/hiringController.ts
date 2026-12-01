@@ -1070,9 +1070,13 @@ export const applyToJob = async (req: AuthRequest, res: Response): Promise<void>
       return;
     }
 
-    if (job.deadline && new Date(job.deadline) < new Date()) {
-      res.status(400).json({ success: false, message: 'The application deadline for this vacancy has expired' });
-      return;
+    if (job.deadline) {
+      const deadlineEnd = new Date(job.deadline);
+      deadlineEnd.setHours(23, 59, 59, 999);
+      if (deadlineEnd.getTime() < Date.now()) {
+        res.status(400).json({ success: false, message: 'The application deadline is over. Thanks for visiting!' });
+        return;
+      }
     }
 
     // Check duplicate application

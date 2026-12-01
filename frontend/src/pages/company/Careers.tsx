@@ -66,6 +66,7 @@ export default function Careers() {
 
   // Selected job for detail / apply
   const [selectedJob, setSelectedJob] = useState<Vacancy | null>(null);
+  const [expiredJobModal, setExpiredJobModal] = useState<Vacancy | null>(null);
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [appliedJobs, setAppliedJobs] = useState<string[]>([]);
@@ -102,7 +103,7 @@ export default function Careers() {
       if (employmentFilter) params.employmentType = employmentFilter;
       if (experienceFilter) params.experience = experienceFilter;
 
-      const res = await api.get('/hiring/jobs', { params });
+      const res = await api.get('/hiring/jobs', { params, skipCache: true } as any);
       if (res.data.success) {
         const list = res.data.data || res.data.jobs || [];
         setJobs(list);
@@ -112,18 +113,22 @@ export default function Careers() {
           if (match) {
             setSelectedJob(match);
             if (autoApply && isAuthenticated && user?.role === 'TRAINER') {
-              setForm(prev => ({
-                ...prev,
-                fullName: `${user.firstName || ''} ${user.lastName || ''}`.trim() || prev.fullName,
-                email: user.email || prev.email,
-                phone: (user as any)?.mobile || prev.phone,
-                expertise: match.expertise?.join(', ') || prev.expertise,
-                expectedSalary: match.salaryMin ? `₹${match.salaryMin.toLocaleString()}` : prev.expectedSalary,
-                preferredLocation: match.location || prev.preferredLocation,
-                employmentPreference: match.employmentType || prev.employmentPreference,
-                coverLetter: `I am passionate about personal training and excited to apply for the ${match.title} role at ${match.gymName}.`
-              }));
-              setShowApplyModal(true);
+              if (isDeadlineCompleted(match.applicationDeadline || (match as any).deadline)) {
+                setExpiredJobModal(match);
+              } else {
+                setForm(prev => ({
+                  ...prev,
+                  fullName: `${user.firstName || ''} ${user.lastName || ''}`.trim() || prev.fullName,
+                  email: user.email || prev.email,
+                  phone: (user as any)?.mobile || prev.phone,
+                  expertise: match.expertise?.join(', ') || prev.expertise,
+                  expectedSalary: match.salaryMin ? `₹${match.salaryMin.toLocaleString()}` : prev.expectedSalary,
+                  preferredLocation: match.location || prev.preferredLocation,
+                  employmentPreference: match.employmentType || prev.employmentPreference,
+                  coverLetter: `I am passionate about personal training and excited to apply for the ${match.title} role at ${match.gymName}.`
+                }));
+                setShowApplyModal(true);
+              }
             }
           }
         }
@@ -191,7 +196,7 @@ export default function Careers() {
   const handleApplyClick = (job: Vacancy) => {
     const deadline = job.applicationDeadline || (job as any).deadline;
     if (isDeadlineCompleted(deadline)) {
-      alert('This job vacancy is over because the application deadline has completed.');
+      setExpiredJobModal(job);
       return;
     }
 
@@ -951,6 +956,42 @@ export default function Careers() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Expired Deadline Popup Modal */}
+      {expiredJobModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl max-w-md w-full p-6 text-center shadow-2xl space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600">
+              <AlertCircle className="w-7 h-7" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="text-lg font-bold text-[#111827]">Application Deadline Over</h3>
+              <p className="text-sm text-[#475569] leading-relaxed">
+                The application deadline is over. Thanks for visiting!
+              </p>
+            </div>
+            <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 text-xs text-[#64748B] space-y-1">
+              <p className="font-semibold text-[#111827]">
+                {expiredJobModal.title} — {expiredJobModal.gymName}
+              </p>
+              {(expiredJobModal.applicationDeadline || (expiredJobModal as any).deadline) && (
+                <p className="text-rose-600 font-medium">
+                  Closed on{' '}
+                  {new Date(
+                    expiredJobModal.applicationDeadline || (expiredJobModal as any).deadline
+                  ).toLocaleDateString()}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setExpiredJobModal(null)}
+              className="w-full py-2.5 px-5 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold rounded-xl text-xs sm:text-sm transition-colors shadow-sm cursor-pointer"
+            >
+              OK, Got It
+            </button>
           </div>
         </div>
       )}

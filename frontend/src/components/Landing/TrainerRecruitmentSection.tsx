@@ -15,7 +15,8 @@ import {
   CheckCircle2,
   Clock,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  AlertCircle
 } from 'lucide-react';
 import api from '../../utils/api';
 
@@ -42,7 +43,17 @@ interface JobVacancy {
   status?: string;
   vacanciesCount?: number;
   workingHours?: string;
+  deadline?: string;
+  applicationDeadline?: string;
 }
+
+const isDeadlineCompleted = (deadline?: string) => {
+  if (!deadline) return false;
+  const d = new Date(deadline);
+  if (Number.isNaN(d.getTime())) return false;
+  d.setHours(23, 59, 59, 999);
+  return d.getTime() < Date.now();
+};
 
 const renderContentList = (val: any) => {
   if (!val) return null;
@@ -167,6 +178,7 @@ export function TrainerRecruitmentSection() {
   const [jobLocation, setJobLocation] = useState('');
   const [jobEmployment, setJobEmployment] = useState('all');
   const [selectedJob, setSelectedJob] = useState<JobVacancy | null>(null);
+  const [expiredJobModal, setExpiredJobModal] = useState<JobVacancy | null>(null);
 
   // Dynamic location suggestions from available jobs + popular districts
   const availableLocations = Array.from(
@@ -199,7 +211,7 @@ export function TrainerRecruitmentSection() {
   useEffect(() => {
     // Fetch Public Jobs
     api
-      .get('/hiring/jobs')
+      .get('/hiring/jobs', { skipCache: true } as any)
       .then((res) => {
         if (res.data?.success && res.data.jobs?.length > 0) {
           setJobs(res.data.jobs);
@@ -231,6 +243,11 @@ export function TrainerRecruitmentSection() {
   });
 
   const handleApplyClick = (job: JobVacancy) => {
+    const deadline = job.applicationDeadline || job.deadline;
+    if (isDeadlineCompleted(deadline)) {
+      setExpiredJobModal(job);
+      return;
+    }
     // Open trainer registration & job application flow with job details preloaded
     navigate(`/register/trainer?jobId=${job._id}`);
   };
@@ -634,6 +651,47 @@ export function TrainerRecruitmentSection() {
                 Apply for this Vacancy
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {/* ========================================================================= */}
+      {/* EXPIRED DEADLINE POPUP MODAL */}
+      {/* ========================================================================= */}
+      {expiredJobModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl max-w-md w-full p-6 text-center shadow-2xl space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600">
+              <AlertCircle className="w-7 h-7" />
+            </div>
+
+            <div className="space-y-1.5">
+              <h3 className="text-lg font-bold text-[#111827]">Application Deadline Over</h3>
+              <p className="text-sm text-[#475569] leading-relaxed">
+                The application deadline is over. Thanks for visiting!
+              </p>
+            </div>
+
+            <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 text-xs text-[#64748B] space-y-1">
+              <p className="font-semibold text-[#111827]">
+                {expiredJobModal.title} — {expiredJobModal.gymName || 'Verified Gym'}
+              </p>
+              {(expiredJobModal.applicationDeadline || expiredJobModal.deadline) && (
+                <p className="text-rose-600 font-medium">
+                  Closed on{' '}
+                  {new Date(
+                    expiredJobModal.applicationDeadline || expiredJobModal.deadline || ''
+                  ).toLocaleDateString()}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setExpiredJobModal(null)}
+              className="w-full py-2.5 px-5 bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold rounded-xl text-xs sm:text-sm transition-colors shadow-sm cursor-pointer"
+            >
+              OK, Got It
+            </button>
           </div>
         </div>
       )}

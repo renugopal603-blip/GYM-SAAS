@@ -1,8 +1,36 @@
-﻿import { Link, useLocation } from 'react-router-dom';
-import { Dumbbell, IndianRupee, CreditCard, History } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Dumbbell, IndianRupee, CreditCard, History, Wallet } from 'lucide-react';
+import api from '../../utils/api';
+import { useAuth } from '../../contexts/AuthContext';
 
 export const TrainerNavigationTabs = () => {
   const location = useLocation();
+  const { user } = useAuth();
+  const [pendingWithdrawalsCount, setPendingWithdrawalsCount] = useState<number>(0);
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchPendingCount = async () => {
+      try {
+        const branchParam = user?.branchId ? `?branchId=${user.branchId}` : '';
+        const res = await api.get(`/trainer-payments/withdrawals${branchParam}`, { skipCache: true } as any);
+        const requests = res.data?.requests || [];
+        const count = requests.filter((r: any) =>
+          ['Pending', 'Processing'].includes(r.status)
+        ).length;
+        if (isMounted) setPendingWithdrawalsCount(count);
+      } catch {
+        // silent
+      }
+    };
+    fetchPendingCount();
+    const interval = setInterval(fetchPendingCount, 20000);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, [user?.branchId, location.pathname]);
 
   const tabs = [
     {
@@ -29,6 +57,13 @@ export const TrainerNavigationTabs = () => {
       icon: History,
       isActive: location.pathname === '/admin/trainer-payments-history',
     },
+    {
+      label: 'Withdrawals',
+      path: '/admin/trainer-withdrawals',
+      icon: Wallet,
+      isActive: location.pathname === '/admin/trainer-withdrawals',
+      badge: pendingWithdrawalsCount,
+    },
   ];
 
   return (
@@ -48,6 +83,17 @@ export const TrainerNavigationTabs = () => {
             >
               <Icon size={16} className={tab.isActive ? 'text-white' : 'text-[#64748B]'} />
               <span>{tab.label}</span>
+              {typeof tab.badge === 'number' && tab.badge > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
+                    tab.isActive
+                      ? 'bg-white text-[#C2410C]'
+                      : 'bg-[#EA580C] text-white'
+                  }`}
+                >
+                  {tab.badge}
+                </span>
+              )}
             </Link>
           );
         })}

@@ -9,10 +9,7 @@ import {
   X,
   CheckCheck,
   Trash2,
-  ExternalLink,
-  Sparkles,
-  Trophy,
-  Filter
+  ExternalLink
 } from 'lucide-react';
 import clsx from 'clsx';
 import api from '../../utils/api';
@@ -29,7 +26,7 @@ const MemberNotifications: React.FC = () => {
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'unread' | 'rewards' | 'alerts'>('all');
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [selected, setSelected] = useState<any>(null);
 
   const fetchNotifications = async () => {
@@ -131,11 +128,6 @@ const MemberNotifications: React.FC = () => {
 
   const filteredNotifications = notifications.filter(notif => {
     if (filter === 'unread') return !notif.isRead;
-    if (filter === 'rewards') {
-      const text = `${notif.title} ${notif.message}`.toLowerCase();
-      return text.includes('reward') || text.includes('referral') || text.includes('point') || text.includes('badge') || text.includes('challenge');
-    }
-    if (filter === 'alerts') return notif.type === 'alert' || notif.type === 'warning';
     return true;
   });
 
@@ -210,32 +202,6 @@ const MemberNotifications: React.FC = () => {
           )}
         >
           Unread ({unreadCount})
-        </button>
-
-        <button
-          onClick={() => setFilter('rewards')}
-          className={clsx(
-            "px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5",
-            filter === 'rewards'
-              ? 'bg-[#C2410C] text-white shadow-md shadow-orange-500/15 border border-[#FDBA74]'
-              : 'bg-[#FFFFFF] text-[#64748B] hover:text-[#C2410C] border border-[#E2E8F0]'
-          )}
-        >
-          <Trophy size={13} className="text-[#EA580C]" />
-          Rewards & Badges
-        </button>
-
-        <button
-          onClick={() => setFilter('alerts')}
-          className={clsx(
-            "px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5",
-            filter === 'alerts'
-              ? 'bg-[#C2410C] text-white shadow-md shadow-orange-500/15 border border-[#FDBA74]'
-              : 'bg-[#FFFFFF] text-[#64748B] hover:text-[#C2410C] border border-[#E2E8F0]'
-          )}
-        >
-          <AlertCircle size={13} className="text-[#B91C1C]" />
-          Alerts
         </button>
       </div>
 

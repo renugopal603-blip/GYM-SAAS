@@ -279,23 +279,6 @@ const TrainerMyAssignedFee = () => {
 
                 <div className="grid grid-cols-2 divide-x divide-[#E2E8F0]">
                   <div className="p-3 bg-[#FFFFFF]">
-                    <p className="text-[#64748B] text-[11px] font-bold uppercase tracking-wider mb-0.5">Commission</p>
-                    <p className="font-semibold text-sm text-[#111827]">
-                      {selectedFee.commissionValue !== undefined && Number(selectedFee.commissionValue) > 0
-                        ? selectedFee.commissionType === 'Percentage'
-                          ? `${selectedFee.commissionValue}%`
-                          : `₹${Number(selectedFee.commissionValue).toLocaleString('en-IN')}`
-                        : 'No Commission'}
-                    </p>
-                  </div>
-                  <div className="p-3 bg-[#FFFFFF]">
-                    <p className="text-[#64748B] text-[11px] font-bold uppercase tracking-wider mb-0.5">Commission Type</p>
-                    <p className="font-semibold text-sm text-[#111827]">{selectedFee.commissionType || 'Percentage'}</p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 divide-x divide-[#E2E8F0]">
-                  <div className="p-3 bg-[#FFFFFF]">
                     <p className="text-[#64748B] text-[11px] font-bold uppercase tracking-wider mb-0.5">Status</p>
                     <span className={`inline-flex px-2 py-0.5 rounded-lg text-xs font-semibold ${statusBadge(selectedFee.status)}`}>
                       {selectedFee.status}

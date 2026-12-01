@@ -144,6 +144,7 @@ const ADMIN_ROUTE_RULES: RouteKeywordRule[] = [
   { target: '/admin/trainer-fees', keywords: ['trainer fees', 'trainer-fees'] },
   { target: '/admin/trainer-payments', keywords: ['trainer payments', 'trainer-payments', 'payroll'] },
   { target: '/admin/trainer-payments-history', keywords: ['trainer payments history', 'payroll history'] },
+  { target: '/admin/trainer-withdrawals', keywords: ['trainer withdrawals', 'trainer-withdrawals', 'withdrawal requests', 'withdrawals'] },
   { target: '/admin/billing', keywords: ['billing', 'invoices'] },
   { target: '/admin/subscription', keywords: ['subscription', 'saas subscription', 'platform plan', 'my plan'] },
 

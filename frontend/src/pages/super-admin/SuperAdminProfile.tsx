@@ -155,14 +155,6 @@ const SuperAdminProfile = () => {
                   <ShieldAlert size={14} /> {user?.role || 'SUPER_ADMIN'} • Platform Governance Lead
                 </p>
               </div>
-              <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2">
-                <span className="px-3 py-1 bg-[#FFF7ED] text-[#C2410C] border border-[#FDBA74] rounded-full text-xs font-bold">
-                  Level 0 Access
-                </span>
-                <span className="px-3 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-xs font-bold">
-                  Multi-Tenant
-                </span>
-              </div>
             </div>
             <p className="text-xs text-[#64748B] leading-relaxed max-w-xl">
               This account holds complete master authority across gym tenant approvals, billing subscriptions, staff permissions, and central system telemetry.

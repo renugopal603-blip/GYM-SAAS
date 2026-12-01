@@ -17,6 +17,8 @@ export interface ITrainerWithdrawal extends Document {
     upiName?: string;
   };
   rejectionReason?: string;
+  ownerResponse?: string;
+  payoutReference?: string;
   transactionId?: string;
   status: 'Pending' | 'Approved' | 'Processing' | 'Completed' | 'Successful' | 'Failed' | 'Rejected' | 'Cancelled';
   requestedAt: Date;
@@ -40,6 +42,8 @@ const trainerWithdrawalSchema = new Schema<ITrainerWithdrawal>({
     upiName: { type: String }
   },
   rejectionReason: { type: String },
+  ownerResponse: { type: String },
+  payoutReference: { type: String },
   transactionId: { type: String, index: true },
   status: { 
     type: String, 

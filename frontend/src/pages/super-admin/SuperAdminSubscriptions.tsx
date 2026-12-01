@@ -1433,7 +1433,6 @@ const SuperAdminSubscriptions = () => {
             const isPlanActive = planStatuses[plan.key] ?? true;
             const isSelected = selectedPlan === plan.key;
             const acc = getAccent(plan.key);
-            const activeGymCount = subscribedGyms.filter(g => g.plan === plan.key && g.status === 'Active').length || plan.subscribedGyms;
 
             return (
               <div
@@ -1575,14 +1574,6 @@ const SuperAdminSubscriptions = () => {
                       </li>
                     ))}
                   </ul>
-
-                  {/* Active Gyms Count */}
-                  <div className="pt-3 border-t border-[#F8FAFC] flex items-center justify-between mb-4">
-                    <span className="text-[#64748B] text-xs font-medium">Active Gyms</span>
-                    <span className="font-extrabold text-sm text-[#EA580C] bg-[#FFF7ED] px-2.5 py-0.5 rounded-full">
-                      {activeGymCount}
-                    </span>
-                  </div>
 
                   {/* Actions: View and Edit */}
                   <div className="grid grid-cols-2 gap-2 mt-auto">

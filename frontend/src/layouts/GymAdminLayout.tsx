@@ -26,6 +26,7 @@ const getNotificationLink = (notif: any) => {
   if (title.includes('order') || msg.includes('order') || title.includes('store') || title.includes('sale')) return '/admin/store/orders';
   if (title.includes('booking') || msg.includes('booking') || title.includes('session')) return '/admin/session-bookings';
   if (title.includes('equipment') || msg.includes('equipment') || title.includes('maintenance')) return '/admin/equipment';
+  if (title.includes('withdrawal') || msg.includes('withdrawal')) return '/admin/trainer-withdrawals';
   if (title.includes('trainer') || msg.includes('trainer')) return '/admin/trainers';
   return '/admin/notifications';
 };

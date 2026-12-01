@@ -723,47 +723,14 @@ export default function GymAdminApplications() {
             </div>
 
             {/* Action Bar */}
-            <div className="pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <button
-                  disabled={actionLoading}
-                  onClick={() => handleStatusChange(selectedApp._id, 'Under Review')}
-                  className="px-3 py-2 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-700 rounded-xl text-xs font-medium transition-all"
-                >
-                  Mark Under Review
-                </button>
-                <button
-                  disabled={actionLoading}
-                  onClick={() => handleStatusChange(selectedApp._id, 'Shortlisted')}
-                  className="px-3 py-2 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 rounded-xl text-xs font-medium transition-all"
-                >
-                  Shortlist
-                </button>
-                <button
-                  disabled={actionLoading}
-                  onClick={() => handleStatusChange(selectedApp._id, 'Rejected')}
-                  className="px-3 py-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-xl text-xs font-medium transition-all"
-                >
-                  Reject
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setShowInterviewModal(true)}
-                  className="px-3 py-2 bg-cyan-50 hover:bg-cyan-100 border border-cyan-300 text-cyan-700 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5"
-                >
-                  <Calendar className="w-3.5 h-3.5" />
-                  Schedule Interview
-                </button>
-                <button
-                  onClick={() => setShowOfferModal(true)}
-                  className="px-3 py-2 bg-[#C2410C] hover:bg-[#9A3412] text-white font-semibold rounded-xl text-xs transition-all flex items-center gap-1.5"
-                >
-                  <Gift className="w-3.5 h-3.5" />
-                  Issue Job Offer
-                </button>
-              </div>
+            <div className="pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center justify-end gap-3">
+              <button
+                onClick={() => setShowOfferModal(true)}
+                className="px-3 py-2 bg-[#C2410C] hover:bg-[#9A3412] text-white font-semibold rounded-xl text-xs transition-all flex items-center gap-1.5"
+              >
+                <Gift className="w-3.5 h-3.5" />
+                Issue Job Offer
+              </button>
             </div>
           </div>
         </div>

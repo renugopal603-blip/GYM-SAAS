@@ -509,7 +509,13 @@ export const registerTrainer = async (req: Request, res: Response): Promise<void
     if (jobId && targetJob) {
       try {
         const job = targetJob;
-        if (job && job.status === 'Published') {
+        const deadlineOver = (() => {
+          if (!job?.deadline) return false;
+          const d = new Date(job.deadline);
+          d.setHours(23, 59, 59, 999);
+          return d.getTime() < Date.now();
+        })();
+        if (job && job.status === 'Published' && !deadlineOver) {
           // Check if already applied (safety check)
           const existingApp = await JobApplication.findOne({ jobId: job._id, trainerId: user._id });
           if (!existingApp) {

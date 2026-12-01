@@ -40,6 +40,10 @@ router.put('/withdrawals/:id/approve', gymOwnerAuth, (req, res) => {
   req.body = { ...(req.body || {}), status: req.body?.status || 'Completed' };
   return updateWithdrawalStatus(req, res);
 });
+router.put('/withdrawals/:id/pending', gymOwnerAuth, (req, res) => {
+  req.body = { ...(req.body || {}), status: req.body?.status || 'Pending' };
+  return updateWithdrawalStatus(req, res);
+});
 router.put('/withdrawals/:id/reject', gymOwnerAuth, (req, res) => {
   req.body = { ...(req.body || {}), status: req.body?.status || 'Rejected' };
   return updateWithdrawalStatus(req, res);

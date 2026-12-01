@@ -98,6 +98,7 @@ import GymAdminLocationSettings from './pages/admin/GymAdminLocationSettings';
 import GymAdminTrainerFees from './pages/admin/GymAdminTrainerFees';
 import GymAdminTrainerPayments from './pages/admin/GymAdminTrainerPayments';
 import GymAdminTrainerPaymentHistory from './pages/admin/GymAdminTrainerPaymentHistory';
+import GymAdminWithdrawalRequests from './pages/admin/GymAdminWithdrawalRequests';
 import GymAdminAIFitnessPlans from './pages/admin/GymAdminAIFitnessPlans';
 import GymAdminAIPlanDetails from './pages/admin/GymAdminAIPlanDetails';
 import GymAdminOnlineSessions from './pages/admin/GymAdminOnlineSessions';
@@ -561,6 +562,7 @@ function App() {
             <Route path="trainer-fees" element={<GymAdminTrainerFees />} />
             <Route path="trainer-payments" element={<GymAdminTrainerPayments />} />
             <Route path="trainer-payments-history" element={<GymAdminTrainerPaymentHistory />} />
+            <Route path="trainer-withdrawals" element={<GymAdminWithdrawalRequests />} />
             <Route path="store" element={<GymStoreDashboard />} />
             <Route path="store/products" element={<GymStoreProducts />} />
             <Route path="store/categories" element={<GymStoreCategories />} />
